@@ -24,5 +24,7 @@ public interface ExamConfigConvert {
 
     ExamConfig convert(ExamConfigUpdateReq examConfigUpdateReq);
 
+    ExamConfig convert(ExamConfigResp examConfigResp);
+
     ExamConfigResp convert(ExamConfig examConfig);
 }

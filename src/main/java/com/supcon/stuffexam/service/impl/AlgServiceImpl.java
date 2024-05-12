@@ -1,7 +1,8 @@
 package com.supcon.stuffexam.service.impl;
 
+import cn.hutool.core.lang.TypeReference;
 import cn.hutool.http.HttpResponse;
-import com.alibaba.fastjson2.JSON;
+import cn.hutool.json.JSONUtil;
 import com.supcon.stuffexam.common.utils.RequestBodyUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
@@ -49,7 +50,7 @@ public class AlgServiceImpl implements IAlgService {
     }
 
     @Override
-    public AlgResultResponseDTO getExamPaper(ExamConfig examConfig, List<String> filePaths) {
+    public void getExamPaper(ExamConfig examConfig, List<String> filePaths) {
         final Map<String, Object> reqBody = new HashMap<>();
         final QuestionTypeParseDTO questionTypeParseDTO = QuestionTypeParseDTO.toQuestionTypeParseDTO(examConfig);
         reqBody.put("user_id", stuffExamYmlConfig.getUserId());
@@ -57,14 +58,18 @@ public class AlgServiceImpl implements IAlgService {
         reqBody.put("true_false_num", questionTypeParseDTO.getTrueFalseNum());
         reqBody.put("blank_filling_num", questionTypeParseDTO.getBlankFillingNum());
         reqBody.put("subjective_num", questionTypeParseDTO.getSubjectiveNum());
-        reqBody.put("file_list", filePaths);
+        reqBody.put("file_list", filePaths.toArray(new Object[0]));
 
         final HttpResponse response = RequestBodyUtil.form(stuffExamYmlConfig.getGetExamPaperUrl(), reqBody);
         if (response == null || response.getStatus() != 200) {
             throw new ServerException(ServerCodeMessage.serverError("获取算法数据失败，请联系管理员"));
         }
-        final AlgResultResponseDTO algResultResponseDTO = JSON.to(AlgResultResponseDTO.class, response.body());
-
-        return algResultResponseDTO;
+        try {
+            JSONUtil.toBean(response.body(), new TypeReference<AlgResultResponseDTO>() {}, false);
+            examConfig.setAlgResult(response.body());
+        } catch (Exception e) {
+            log.error("解析算法返回数据失败，", e);
+            throw new ServerException(ServerCodeMessage.serverError("解析算法返回数据失败，请联系管理员"));
+        }
     }
 }

@@ -79,4 +79,20 @@ public class MyFileServiceImpl implements IMyFileService {
         }
         return CharSequenceUtil.join(StringUtil.SEMICOLON, fileDTOList);
     }
+
+    @Override
+    public void deleteFile(String path) {
+        fileService.delete(FileStorageEnum.MINIO, path);
+    }
+
+    @Override
+    public void deleteFile(List<String> paths) {
+        paths.forEach(path -> {
+            try {
+                deleteFile(path);
+            } catch (Exception e) {
+                log.error("删除文件失败，", e);
+            }
+        });
+    }
 }

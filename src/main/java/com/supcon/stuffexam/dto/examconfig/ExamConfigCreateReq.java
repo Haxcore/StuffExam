@@ -6,8 +6,8 @@ import lombok.Data;
 import org.hibernate.validator.constraints.Length;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Pattern;
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * <p>
@@ -29,13 +29,12 @@ public class ExamConfigCreateReq implements Serializable {
     @ApiModelProperty(value = "考试名称(最大255字符)", example = "考试名称", required = true)
     private String examName;
 
-    @ApiModelProperty(value = "题型,选择题-判断题-填空题-主观题(最大255字符)", example = "题型,选择题-判断题-填空题-主观题")
-    @Length(max = 255, message = "{题型,选择题-判断题-填空题-主观题(最大255字符)}：{}")
-    @Pattern(regexp = "^(\\d+)-(\\d+)-(\\d+)-(\\d+)$", message = "{题型,选择题-判断题-填空题-主观题(最大255字符)}: {}")
+    @ApiModelProperty(value = "题型(最大1024字符)", example = "题型")
+    @Length(max = 1024, message = "{题型(最大1024字符)}：{}")
     private String questionTypes;
 
     @ApiModelProperty(value = "合格分数")
-    private Integer passMark;
+    private BigDecimal passMark;
 
     @ApiModelProperty(value = "考试限时（min）")
     private Integer timeLimit;

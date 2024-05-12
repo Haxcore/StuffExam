@@ -1,6 +1,7 @@
 package com.supcon.stuffexam.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.dto.examconfig.*;
 import com.supcon.system.base.entity.basic.IBasicService;
@@ -49,7 +50,7 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @author qyf
      * @date 2024-05-11
      */
-    boolean updateObj(ExamConfigUpdateReq examConfigUpdateReq);
+    boolean updateObj(MultipartFile[] files, ExamConfigUpdateReq examConfigUpdateReq);
 
 
     /**
@@ -68,4 +69,9 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @return
      */
     Page<ExamConfigResp> queryPage(SupRequestBody<Map<String, String>> body) throws Exception;
+
+    /**
+     * 查询答案
+     */
+    AlgResultResponseDTO queryAnswer(String algResult);
 }

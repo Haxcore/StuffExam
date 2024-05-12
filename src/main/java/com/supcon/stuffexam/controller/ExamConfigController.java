@@ -93,7 +93,6 @@ public class ExamConfigController extends BasicController {
      * <p>Title:修改</p>
      * <p>Description:</p>
      *
-     * @param body 请求体
      * @author qyf
      * @date 2024-05-11
      */
@@ -101,8 +100,8 @@ public class ExamConfigController extends BasicController {
     @ApiOperation("修改")
     @ApiOperationSupport(order = 4, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-修改", operateType = OperateTypeEnum.LOG_TYPE_UPDATE)
-    public SupResult<Boolean> update(@Valid @RequestBody SupRequestBody<ExamConfigUpdateReq> body){
-        boolean isUpdate = examConfigService.updateObj(body.getData());
+    public SupResult<Boolean> update(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigUpdateReq examConfigUpdateReq){
+        boolean isUpdate = examConfigService.updateObj(files, examConfigUpdateReq);
         return status(isUpdate);
     }
 
