@@ -32,6 +32,9 @@ public class ExamData extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "考试配置表id")
     private Long examConfigId;
 
+    @ApiModelProperty(value = "考试次数")
+    private Integer testCount;
+
     @ApiModelProperty(value = "最后一次考试分数")
     private BigDecimal score;
 

@@ -2,6 +2,7 @@ package com.supcon.stuffexam.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
+import com.supcon.stuffexam.dto.common.IdDTO;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.dto.examconfig.*;
 import com.supcon.system.base.entity.basic.IBasicService;
@@ -74,4 +75,10 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * 查询答案
      */
     AlgResultResponseDTO queryAnswer(String algResult);
+
+    /**
+     * 重新生成试题
+     * @param idDTO
+     */
+    Boolean regenerate(IdDTO idDTO);
 }

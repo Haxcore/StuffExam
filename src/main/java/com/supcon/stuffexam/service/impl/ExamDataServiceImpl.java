@@ -19,6 +19,8 @@ import com.supcon.stuffexam.mapper.ExamDataMapper;
 import com.supcon.stuffexam.service.IExamConfigService;
 import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
+import com.supcon.systemcommon.exception.ClientException;
+import com.supcon.systemcommon.exception.code.ClientCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,25 +56,45 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     @Override
     public Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO) {
         ExamData examData = ExamDataConvert.INSTANCE.convert(examDataCreateReq);
-        super.remove(Wrappers.lambdaQuery(ExamData.class)
+        final ExamData byQuery = super.getOne(Wrappers.lambdaQuery(ExamData.class)
             .eq(ExamData::getExamConfigId, examDataCreateReq.getExamConfigId())
             .eq(ExamData::getTestMan, loginInfoUserDTO.getUsername()));
         // 计算分数
         final ExamConfig examConfig = examConfigService.getById(examDataCreateReq.getExamConfigId());
+        if (examConfig == null) {
+            throw new ClientException(ClientCodeMessage.userParameterError("该试题不存在，请联系管理员"));
+        }
         final AlgResultResponseDTO algResultResponseDTO = examConfigService.queryAnswer(examConfig.getAlgResult());
         final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
         final BigDecimal score = calcScore(examDataCreateReq.getQuestionTestManDTOS(), algResultResponseDTO.getData(), scoreTypeNumDTOS);
-        examData.setScore(score);
-        examData.setExamConfigId(examDataCreateReq.getExamConfigId());
-        examData.setTestMan(loginInfoUserDTO.getUsername());
-        examData.setAnswer(JSON.toJSONString(examDataCreateReq.getQuestionTestManDTOS()));
-        if (examConfig.getPassMark().compareTo(score) > 0) {
-            examData.setIsPass(IsPassEnum.NO.getState());
+        if (byQuery == null) {
+            examData.setScore(score);
+            examData.setExamConfigId(examDataCreateReq.getExamConfigId());
+            examData.setTestMan(loginInfoUserDTO.getUsername());
+            examData.setAnswer(JSON.toJSONString(examDataCreateReq.getQuestionTestManDTOS()));
+            examData.setTestCount(1);
+            if (examConfig.getPassMark().compareTo(score) > 0) {
+                examData.setIsPass(IsPassEnum.NO.getState());
+            } else {
+                examData.setIsPass(IsPassEnum.YES.getState());
+            }
+            examDataMapper.insert(examData);
+            return examData.getId();
         } else {
-            examData.setIsPass(IsPassEnum.YES.getState());
+            byQuery.setTestCount(byQuery.getTestCount() + 1);
+            if (byQuery.getScore().compareTo(score) < 0) {
+                byQuery.setScore(score);
+                byQuery.setAnswer(JSON.toJSONString(examDataCreateReq.getQuestionTestManDTOS()));
+            }
+            if (examConfig.getPassMark().compareTo(byQuery.getScore()) > 0) {
+                byQuery.setIsPass(IsPassEnum.NO.getState());
+            } else {
+                byQuery.setIsPass(IsPassEnum.YES.getState());
+            }
+            examDataMapper.updateById(byQuery);
+            return byQuery.getId();
         }
-        examDataMapper.insert(examData);
-        return examData.getId();
+
     }
 
     /**

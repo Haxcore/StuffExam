@@ -11,6 +11,7 @@ import com.supcon.stuffexam.common.utils.FileUtil;
 import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
 import com.supcon.stuffexam.dto.alg.QuestionResponseDTO;
+import com.supcon.stuffexam.dto.common.IdDTO;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
@@ -68,6 +69,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     public Long saveObj(MultipartFile[] files, @SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq) {
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigCreateReq);
         updateFiles(examConfig, files);
+        examConfig.setTestState(2);
         examConfigMapper.insert(examConfig);
         return examConfig.getId();
     }
@@ -96,6 +98,16 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         algService.getExamPaper(examConfig, fileDTOS.stream().map(FileDTO::getName)
             .collect(Collectors.toList()));
         examConfig.setFileList(fileDTOStr);
+    }
+
+    /**
+     * 不需要重新上传文件，直接重新生成试题
+     * @param examConfig
+     */
+    private void updateExam(ExamConfig examConfig) {
+        final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(examConfig.getFileList());
+        algService.getExamPaper(examConfig, fileDTOS.stream().map(FileDTO::getName)
+            .collect(Collectors.toList()));
     }
 
     @Override
@@ -143,6 +155,16 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             }, false);
         }
         return new AlgResultResponseDTO();
+    }
+
+    @Override
+    public Boolean regenerate(IdDTO idDTO) {
+        final ExamConfig byId = super.getById(idDTO.getId());
+        if (byId == null) {
+            throw new ClientException(ClientCodeMessage.userParameterError("该考试配置不存在"));
+        }
+        updateExam(byId);
+        return examConfigMapper.updateById(byId) > 0;
     }
 
 }

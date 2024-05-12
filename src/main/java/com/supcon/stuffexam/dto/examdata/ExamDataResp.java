@@ -1,5 +1,6 @@
 package com.supcon.stuffexam.dto.examdata;
 
+import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.system.base.entity.BasicUserEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -30,6 +31,9 @@ public class ExamDataResp extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "考试配置表id")
     private Long examConfigId;
 
+    @ApiModelProperty(value = "考试次数")
+    private Integer testCount;
+
     @ApiModelProperty(value = "最后一次考试分数")
     private BigDecimal score;
 
@@ -38,5 +42,11 @@ public class ExamDataResp extends BasicUserEntity<String, Long> {
 
     @ApiModelProperty(value = "是否通过，0-未通过，1-通过")
     private Integer isPass;
+    private ExamConfig examConfig;
+    private Integer totalScore;
+    private Integer totalCount;
+
+
+
 
 }

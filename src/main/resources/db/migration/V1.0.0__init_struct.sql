@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS `exam_data` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键id',
     `test_man` VARCHAR(255) NOT NULL COMMENT '考试人',
     `exam_config_id` BIGINT(20) DEFAULT NULL COMMENT '考试配置表id',
+    `test_count` SMALLINT DEFAULT 0 COMMENT '考试次数',
     `score` decimal(10,4) DEFAULT 0 COMMENT '最后一次考试分数',
     `is_pass` TINYINT(2) DEFAULT 0 COMMENT '是否通过，0-未通过，1-通过',
     `answer` TEXT DEFAULT NULL COMMENT '用户作答',

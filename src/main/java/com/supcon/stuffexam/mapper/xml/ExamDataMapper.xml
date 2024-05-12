@@ -15,6 +15,7 @@
             <result column="update_by" property="updateBy"/>
             <result column="test_man" property="testMan"/>
             <result column="exam_config_id" property="examConfigId"/>
+        <result column="test_count" property="testCount"/>
         <result column="score" property="score"/>
         <result column="answer" property="answer"/>
             <result column="is_pass" property="isPass"/>
@@ -27,6 +28,6 @@
             update_time,
             create_by,
             update_by,
-        test_man, exam_config_id, score, answer, is_pass
+        test_man, exam_config_id, test_count, score, answer, is_pass
     </sql>
 </mapper>
