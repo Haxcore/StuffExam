@@ -1,0 +1,125 @@
+package com.supcon.stuffexam.controller;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
+import com.supcon.stuffexam.service.IExamConfigService;
+import com.supcon.system.base.entity.basic.BasicController;
+import com.supcon.systembase.logapi.annotation.SysServiceLog;
+import com.supcon.systembase.logapi.enums.OperateTypeEnum;
+import com.supcon.systemcommon.entity.IDList;
+import com.supcon.systemcommon.entity.SupRequestBody;
+import com.supcon.systemcommon.entity.SupResult;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.validation.Valid;
+import java.util.Map;
+
+/**
+ * <p>
+ * 考试配置表控制器
+ * </p>
+ *
+ * @author qyf
+ * @version 1.0.0
+ * @date 2024-05-11
+ */
+@RestController
+@RequestMapping("/api/exam-config")
+@RequiredArgsConstructor
+@Validated
+@Api(tags = "考试配置表")
+@Slf4j
+public class ExamConfigController extends BasicController {
+
+    private final IExamConfigService examConfigService;
+
+    /**
+     * <p>Title:多功能查询分页</p>
+     *
+     * @param body 请求体
+     * @author qyf
+     * @date 2024-05-11
+     */
+    @PostMapping("page")
+    @ApiOperation("多功能查询分页")
+    @ApiOperationSupport(order = 1, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
+    public SupResult<Page<ExamConfigResp>> queryPageList(@Valid @RequestBody SupRequestBody<Map<String, String>> body) throws Exception{
+        return data(examConfigService.queryPage(body));
+    }
+
+//    /**
+//     * <p>Title:查询单条</p>
+//     * <p>Description:</p>
+//     *
+//     * @param id 记录ID
+//     * @author qyf
+//     * @date 2024-05-11
+//     */
+//    @GetMapping("get/{id}")
+//    @ApiOperation("查询单条")
+//    @ApiOperationSupport(order = 2, author = "qyf")
+//    @SysServiceLog(moduleName = "考试配置表-查询单条记录", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
+//    public SupResult<ExamConfigResp> get(@NotNull(message = "{id}：{}") @PathVariable Long id) {
+//        return data(examConfigService.getObj(id));
+//    }
+
+    /**
+     * <p>Title:新增</p>
+     * <p>Description:</p>
+     *
+     * @author qyf
+     * @date 2024-05-11
+     */
+    @PostMapping("add")
+    @ApiOperation("新增")
+    @ApiOperationSupport(order = 3, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-新增", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    public SupResult<Long> add(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigCreateReq examConfigCreateReq){
+        Long id = examConfigService.saveObj(files, examConfigCreateReq);
+        return data(id);
+    }
+
+    /**
+     * <p>Title:修改</p>
+     * <p>Description:</p>
+     *
+     * @param body 请求体
+     * @author qyf
+     * @date 2024-05-11
+     */
+    @PutMapping("update")
+    @ApiOperation("修改")
+    @ApiOperationSupport(order = 4, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-修改", operateType = OperateTypeEnum.LOG_TYPE_UPDATE)
+    public SupResult<Boolean> update(@Valid @RequestBody SupRequestBody<ExamConfigUpdateReq> body){
+        boolean isUpdate = examConfigService.updateObj(body.getData());
+        return status(isUpdate);
+    }
+
+    /**
+     * <p>Title:删除(默认物理删除)</p>
+     *
+     * @param body 请求体(传入ID集合)
+     * @author qyf
+     * @date 2024-05-11
+     * @since 1.1.0
+     */
+    @DeleteMapping("batchDelete")
+    @ApiOperation("删除")
+    @ApiOperationSupport(order = 5, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-删除多条记录", operateType = OperateTypeEnum.LOG_TYPE_DEL)
+    public SupResult<Boolean> batchDelete(@Valid @RequestBody SupRequestBody<IDList<Long>> body){
+        boolean isRemove = examConfigService.removeObjs(body.getData().getIds());
+        return status(isRemove);
+    }
+}

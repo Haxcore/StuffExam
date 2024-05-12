@@ -1,0 +1,71 @@
+package com.supcon.stuffexam.service;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.supcon.stuffexam.entity.ExamConfig;
+import com.supcon.stuffexam.dto.examconfig.*;
+import com.supcon.system.base.entity.basic.IBasicService;
+import com.supcon.systemcommon.entity.SupRequestBody;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * <p>
+ * 考试配置表 服务类
+ * </p>
+ *
+ * @author qyf
+ * @version 1.0.0
+ * @date 2024-05-11
+ */
+public interface IExamConfigService extends IBasicService<ExamConfig> {
+
+    /**
+     * 获取
+     *
+     * @param id 对象ID
+     * @return 对象响应实体
+     * @author qyf
+     * @date 2024-05-11
+     */
+    ExamConfigResp getObj(Long id);
+
+    /**
+     * 保存
+     *
+     * @param examConfigCreateReq 对象创建实体
+     * @return 对象ID
+     * @author qyf
+     * @date 2024-05-11
+     */
+    Long saveObj(MultipartFile[] files, ExamConfigCreateReq examConfigCreateReq);
+
+    /**
+     * 更新
+     *
+     * @param examConfigUpdateReq 对象更新实体
+     * @return 更新是否成功
+     * @author qyf
+     * @date 2024-05-11
+     */
+    boolean updateObj(ExamConfigUpdateReq examConfigUpdateReq);
+
+
+    /**
+     * 批量删除
+     *
+     * @param ids 对象ID集合
+     * @return 批量删除时是否成功
+     * @author qyf
+     * @date 2024-05-11
+     */
+    boolean removeObjs(List<Long> ids);
+
+    /**
+     * 自定义分页
+     * @param body
+     * @return
+     */
+    Page<ExamConfigResp> queryPage(SupRequestBody<Map<String, String>> body) throws Exception;
+}

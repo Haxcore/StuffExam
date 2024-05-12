@@ -1,0 +1,70 @@
+package com.supcon.stuffexam.service.impl;
+
+import cn.hutool.http.HttpResponse;
+import com.alibaba.fastjson2.JSON;
+import com.supcon.stuffexam.common.utils.RequestBodyUtil;
+import com.supcon.stuffexam.config.StuffExamYmlConfig;
+import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
+import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
+import com.supcon.stuffexam.entity.ExamConfig;
+import com.supcon.stuffexam.service.IAlgService;
+import com.supcon.systemcommon.exception.ServerException;
+import com.supcon.systemcommon.exception.code.ServerCodeMessage;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.io.File;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * <p>
+ * 算法服务类
+ * </p>
+ *
+ * @author qyf
+ * @version 1.0.0
+ * @date 2024-05-11
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class AlgServiceImpl implements IAlgService {
+
+    private final StuffExamYmlConfig stuffExamYmlConfig;
+
+    @Override
+    public void fileUpload(List<File> files) {
+        try {
+            final HttpResponse httpResponse = RequestBodyUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]));
+            if (httpResponse.getStatus() != 200) {
+                throw new Exception();
+            }
+        } catch (Exception e) {
+            log.error("算法服务器上传文件失败，", e);
+            throw new ServerException(ServerCodeMessage.serverError("算法服务器上传文件失败，请联系管理员"));
+        }
+    }
+
+    @Override
+    public AlgResultResponseDTO getExamPaper(ExamConfig examConfig, List<String> filePaths) {
+        final Map<String, Object> reqBody = new HashMap<>();
+        final QuestionTypeParseDTO questionTypeParseDTO = QuestionTypeParseDTO.toQuestionTypeParseDTO(examConfig);
+        reqBody.put("user_id", stuffExamYmlConfig.getUserId());
+        reqBody.put("multiple_choice_num", questionTypeParseDTO.getMultipleChoiceNum());
+        reqBody.put("true_false_num", questionTypeParseDTO.getTrueFalseNum());
+        reqBody.put("blank_filling_num", questionTypeParseDTO.getBlankFillingNum());
+        reqBody.put("subjective_num", questionTypeParseDTO.getSubjectiveNum());
+        reqBody.put("file_list", filePaths);
+
+        final HttpResponse response = RequestBodyUtil.form(stuffExamYmlConfig.getGetExamPaperUrl(), reqBody);
+        if (response == null || response.getStatus() != 200) {
+            throw new ServerException(ServerCodeMessage.serverError("获取算法数据失败，请联系管理员"));
+        }
+        final AlgResultResponseDTO algResultResponseDTO = JSON.to(AlgResultResponseDTO.class, response.body());
+
+        return algResultResponseDTO;
+    }
+}

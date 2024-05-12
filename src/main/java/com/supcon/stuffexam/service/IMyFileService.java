@@ -1,0 +1,36 @@
+package com.supcon.stuffexam.service;
+
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * <p>
+ * 考试配置表 服务类
+ * </p>
+ *
+ * @author qyf
+ * @version 1.0.0
+ * @date 2024-05-11
+ */
+public interface IMyFileService {
+
+    /**
+     * 校验文件合法性
+     * @param files
+     * @return
+     */
+    void isFileValid(MultipartFile[] files);
+
+    /**
+     * 文件上传
+     * @return
+     */
+    String fileUpload(MultipartFile file);
+
+    /**
+     * 文件上传
+     * @return
+     */
+    String fileUpload(MultipartFile[] files);
+
+
+}

@@ -1,0 +1,82 @@
+package com.supcon.stuffexam.service.impl;
+
+import cn.hutool.core.text.CharSequenceUtil;
+import com.supcon.framework.file.enums.FileStorageEnum;
+import com.supcon.framework.file.service.FileService;
+import com.supcon.stuffexam.config.StuffExamYmlConfig;
+import com.supcon.stuffexam.dto.file.FileDTO;
+import com.supcon.stuffexam.service.IMyFileService;
+import com.supcon.systemcommon.exception.ClientException;
+import com.supcon.systemcommon.exception.code.ClientCodeMessage;
+import com.supcon.validatecomponentchecker.common.utils.StringUtil;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * <p>
+ * 文件服务类
+ * </p>
+ *
+ * @author qyf
+ * @version 1.0.0
+ * @date 2024-05-11
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class MyFileServiceImpl implements IMyFileService {
+
+    private final StuffExamYmlConfig stuffExamYmlConfig;
+
+    private final FileService fileService;
+
+    @Override
+    public void isFileValid(MultipartFile[] files) {
+        if (files == null || files.length == 0 || files.length > stuffExamYmlConfig.getFileLimit()) {
+            throw new ClientException(ClientCodeMessage.userParameterError("必须上传文件且文件个数不能超过{}个", stuffExamYmlConfig.getFileLimit()));
+        }
+        for (MultipartFile multipartFile : files) {
+            if (multipartFile == null || multipartFile.isEmpty()) {
+                throw new ClientException(ClientCodeMessage.userParameterError("上传的文件中存在空文件，请重新上传"));
+            }
+            final String originalFilename = multipartFile.getOriginalFilename();
+            final String suffix;
+            try {
+                suffix = originalFilename.substring(originalFilename.lastIndexOf('.'));
+            } catch (Exception e) {
+                log.error("上传附件时文件名后缀解析失败，", e);
+                throw new ClientException(ClientCodeMessage.userParameterError("上传的文件中存在不规范的文件名，请重新上传"));
+            }
+            if (!stuffExamYmlConfig.getValidFileType().contains(suffix.toLowerCase(Locale.ROOT))) {
+                throw new ClientException(ClientCodeMessage.userParameterError("上传文件格式只支持：{}", stuffExamYmlConfig.getValidFileType()));
+            }
+        }
+    }
+
+    @Override
+    public String fileUpload(MultipartFile file) {
+        try {
+            final String path = fileService.uploadFromWeb(FileStorageEnum.MINIO, file);
+            final String originalFilename = file.getOriginalFilename();
+            return FileDTO.toFileDTOJsonStr(originalFilename, path);
+        } catch (Exception e) {
+            log.error("上传文件失败，", e);
+        }
+        return null;
+    }
+
+    @Override
+    public String fileUpload(MultipartFile[] files) {
+        final List<String> fileDTOList = new ArrayList<>();
+        for (MultipartFile file : files) {
+            fileDTOList.add(fileUpload(file));
+        }
+        return CharSequenceUtil.join(StringUtil.SEMICOLON, fileDTOList);
+    }
+}
