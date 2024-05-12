@@ -7,6 +7,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -28,14 +29,14 @@ public class ExamConfigResp extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "考试名称", example = "考试名称", required = true)
     private String examName;
 
-    @ApiModelProperty(value = "题型,选择题-判断题-填空题-主观题", example = "题型,选择题-判断题-填空题-主观题")
+    @ApiModelProperty(value = "题型", example = "题型")
     private String questionTypes;
 
     @ApiModelProperty(value = "上传文件列表", example = "上传文件列表")
     private String fileList;
 
     @ApiModelProperty(value = "合格分数")
-    private Integer passMark;
+    private BigDecimal passMark;
 
     @ApiModelProperty(value = "考试限时（min）")
     private Integer timeLimit;
@@ -45,6 +46,15 @@ public class ExamConfigResp extends BasicUserEntity<String, Long> {
 
     @ApiModelProperty(value = "状态，1-生成中，2-待发布，3-已发布")
     private Integer testState;
+
+    @ApiModelProperty(value = "算法返回结果(无答案的)")
+    private String algResult;
+
+    @ApiModelProperty(value = "总题数")
+    private Integer totalQuestionNum;
+
+    @ApiModelProperty(value = "总分")
+    private BigDecimal totalScore;
 
     @ApiModelProperty(value = "文件列表")
     private List<FileDTO> fileDTOList;

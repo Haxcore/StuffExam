@@ -40,7 +40,7 @@ public class FileDTO implements Serializable {
      * 转FileDTO
      * @return
      */
-    public static FileDTO toFileDTO(String fileDTOJsonStr) {
+    private static FileDTO toFileDTO(String fileDTOJsonStr) {
         return JSON.to(FileDTO.class, fileDTOJsonStr);
     }
 

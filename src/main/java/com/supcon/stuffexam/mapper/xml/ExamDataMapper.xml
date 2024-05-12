@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.stuffexam.mapper.ExamDataMapper">
+    <!--
+       一般情况下，尽可能使用 Mapper 进行 CRUD 增删改查即可。
+       无法满足的场景，例如说多表关联查询，才使用 XML 编写 SQL。
+    -->
+
+        <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.supcon.stuffexam.entity.ExamData">
+            <result column="id" property="id"/>
+            <result column="create_time" property="createTime"/>
+            <result column="update_time" property="updateTime"/>
+            <result column="create_by" property="createBy"/>
+            <result column="update_by" property="updateBy"/>
+            <result column="test_man" property="testMan"/>
+            <result column="exam_config_id" property="examConfigId"/>
+        <result column="test_count" property="testCount"/>
+        <result column="score" property="score"/>
+        <result column="answer" property="answer"/>
+            <result column="is_pass" property="isPass"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+            id,
+            create_time,
+            update_time,
+            create_by,
+            update_by,
+        test_man, exam_config_id, test_count, score, answer, is_pass
+    </sql>
+</mapper>

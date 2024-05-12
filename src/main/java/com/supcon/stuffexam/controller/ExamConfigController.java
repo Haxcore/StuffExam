@@ -2,9 +2,11 @@ package com.supcon.stuffexam.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
+import com.supcon.stuffexam.dto.common.IdDTO;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
+import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.service.IExamConfigService;
 import com.supcon.system.base.entity.basic.BasicController;
 import com.supcon.systembase.logapi.annotation.SysServiceLog;
@@ -57,6 +59,21 @@ public class ExamConfigController extends BasicController {
         return data(examConfigService.queryPage(body));
     }
 
+    /**
+     * <p>Title:重新生成试题</p>
+     *
+     * @param body 请求体
+     * @author qyf
+     * @date 2024-05-11
+     */
+    @PostMapping("regenerate")
+    @ApiOperation("重新生成试题")
+    @ApiOperationSupport(order = 1, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-重新生成试题", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
+    public SupResult<Boolean> regenerate(@Valid @RequestBody SupRequestBody<IdDTO> body) throws Exception{
+        return data(examConfigService.regenerate(body.getData()));
+    }
+
 //    /**
 //     * <p>Title:查询单条</p>
 //     * <p>Description:</p>
@@ -89,11 +106,21 @@ public class ExamConfigController extends BasicController {
         return data(id);
     }
 
+    @PostMapping("publish/{id}")
+    @ApiOperation("发布")
+    @ApiOperationSupport(order = 3, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-新增", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    public SupResult<Boolean> publish(@PathVariable("id") Long id ){
+        ExamConfig examConfig = examConfigService.getById(id);
+        examConfig.setTestState(3);
+        examConfigService.updateById(examConfig);
+        return status(true);
+    }
+
     /**
      * <p>Title:修改</p>
      * <p>Description:</p>
      *
-     * @param body 请求体
      * @author qyf
      * @date 2024-05-11
      */
@@ -101,8 +128,8 @@ public class ExamConfigController extends BasicController {
     @ApiOperation("修改")
     @ApiOperationSupport(order = 4, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-修改", operateType = OperateTypeEnum.LOG_TYPE_UPDATE)
-    public SupResult<Boolean> update(@Valid @RequestBody SupRequestBody<ExamConfigUpdateReq> body){
-        boolean isUpdate = examConfigService.updateObj(body.getData());
+    public SupResult<Boolean> update(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigUpdateReq examConfigUpdateReq){
+        boolean isUpdate = examConfigService.updateObj(files, examConfigUpdateReq);
         return status(isUpdate);
     }
 

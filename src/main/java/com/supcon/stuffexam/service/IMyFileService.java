@@ -2,6 +2,8 @@ package com.supcon.stuffexam.service;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 /**
  * <p>
  * 考试配置表 服务类
@@ -32,5 +34,15 @@ public interface IMyFileService {
      */
     String fileUpload(MultipartFile[] files);
 
+    /**
+     * 删除文件
+     * @param path
+     */
+    void deleteFile(String path);
 
+    /**
+     * 删除文件
+     * @param paths
+     */
+    void deleteFile(List<String> paths);
 }

@@ -25,5 +25,5 @@ public interface IAlgService {
     /**
      * 算法数据获取
      */
-    AlgResultResponseDTO getExamPaper(ExamConfig examConfig, List<String> filePaths);
+    void getExamPaper(ExamConfig examConfig, List<String> filePaths);
 }

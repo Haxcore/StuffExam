@@ -1,0 +1,167 @@
+package com.supcon.stuffexam.service.impl;
+
+import cn.hutool.core.text.CharSequenceUtil;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.supcon.stuffexam.common.enums.IsPassEnum;
+import com.supcon.stuffexam.convert.examdata.ExamDataConvert;
+import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
+import com.supcon.stuffexam.dto.alg.QuestionDTO;
+import com.supcon.stuffexam.dto.alg.QuestionTestManDTO;
+import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
+import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
+import com.supcon.stuffexam.dto.examdata.ExamDataResp;
+import com.supcon.stuffexam.dto.examdata.ExamDataUpdateReq;
+import com.supcon.stuffexam.entity.ExamConfig;
+import com.supcon.stuffexam.entity.ExamData;
+import com.supcon.stuffexam.mapper.ExamDataMapper;
+import com.supcon.stuffexam.service.IExamConfigService;
+import com.supcon.stuffexam.service.IExamDataService;
+import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
+import com.supcon.systemcommon.exception.ClientException;
+import com.supcon.systemcommon.exception.code.ClientCodeMessage;
+import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * <p>
+ * 考试数据表 服务实现类
+ * </p>
+ *
+ * @author qyf
+ * @version 1.0.0
+ * @date 2024-05-12
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamData> implements IExamDataService {
+
+    private final ExamDataMapper examDataMapper;
+
+    private final IExamConfigService examConfigService;
+
+    @Override
+    public ExamDataResp getObj(Long id) {
+        ExamData examData = examDataMapper.selectById(id);
+        return ExamDataConvert.INSTANCE.convert(examData);
+    }
+
+    @Override
+    public Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO) {
+        ExamData examData = ExamDataConvert.INSTANCE.convert(examDataCreateReq);
+        final ExamData byQuery = super.getOne(Wrappers.lambdaQuery(ExamData.class)
+            .eq(ExamData::getExamConfigId, examDataCreateReq.getExamConfigId())
+            .eq(ExamData::getTestMan, loginInfoUserDTO.getUsername()));
+        // 计算分数
+        final ExamConfig examConfig = examConfigService.getById(examDataCreateReq.getExamConfigId());
+        if (examConfig == null) {
+            throw new ClientException(ClientCodeMessage.userParameterError("该试题不存在，请联系管理员"));
+        }
+        final AlgResultResponseDTO algResultResponseDTO = examConfigService.queryAnswer(examConfig.getAlgResult());
+        final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
+        final BigDecimal score = calcScore(examDataCreateReq.getQuestionTestManDTOS(), algResultResponseDTO.getData(), scoreTypeNumDTOS);
+        if (byQuery == null) {
+            examData.setScore(score);
+            examData.setExamConfigId(examDataCreateReq.getExamConfigId());
+            examData.setTestMan(loginInfoUserDTO.getUsername());
+            examData.setAnswer(JSON.toJSONString(examDataCreateReq.getQuestionTestManDTOS()));
+            examData.setTestCount(1);
+            if (examConfig.getPassMark().compareTo(score) > 0) {
+                examData.setIsPass(IsPassEnum.NO.getState());
+            } else {
+                examData.setIsPass(IsPassEnum.YES.getState());
+            }
+            examDataMapper.insert(examData);
+            return examData.getId();
+        } else {
+            byQuery.setTestCount(byQuery.getTestCount() + 1);
+            if (byQuery.getScore().compareTo(score) < 0) {
+                byQuery.setScore(score);
+                byQuery.setAnswer(JSON.toJSONString(examDataCreateReq.getQuestionTestManDTOS()));
+            }
+            if (examConfig.getPassMark().compareTo(byQuery.getScore()) > 0) {
+                byQuery.setIsPass(IsPassEnum.NO.getState());
+            } else {
+                byQuery.setIsPass(IsPassEnum.YES.getState());
+            }
+            examDataMapper.updateById(byQuery);
+            return byQuery.getId();
+        }
+
+    }
+
+    /**
+     * 计算分数
+     * @param questionTestManDTOS 用户作答
+     * @param answer 正确答案
+     * @param scoreTypeNumDTOS 每一题的分数
+     * @return 总分
+     */
+    private BigDecimal calcScore(List<QuestionTestManDTO> questionTestManDTOS, List<QuestionDTO> answer, List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS) {
+        BigDecimal ans = new BigDecimal(0);
+        for (QuestionTestManDTO questionTestManDTO : questionTestManDTOS) {
+            // 找到答案
+            final QuestionDTO questionDTO = answer.stream().filter(questionAns -> questionAns.getType().equals(questionTestManDTO.getType()) &&
+                questionAns.getQuestion().equals(questionTestManDTO.getQuestion()))
+                .findFirst().orElse(null);
+            if (questionDTO == null) {
+                continue;
+            }
+            // 找到这题的分数
+            final QuestionTypeParseDTO.ScoreTypeNumDTO typeNumDTO = scoreTypeNumDTOS.stream().filter(scoreTypeNumDTO -> scoreTypeNumDTO.getType().equals(questionTestManDTO.getType()))
+                .findFirst().orElse(null);
+            if (typeNumDTO == null) {
+                log.error("没有{}的题型", questionTestManDTO.getType());
+                continue;
+            }
+            if (testManAnswerOk(questionTestManDTO.getAnswer(), questionDTO.getAnswer())) {
+                ans = ans.add(typeNumDTO.getScore());
+            }
+        }
+        return ans;
+    }
+
+    /**
+     * 测试人员答案是否正确
+     * @return
+     */
+    private boolean testManAnswerOk(String testManAnswer, String trueAnswer) {
+        if (CharSequenceUtil.isBlank(testManAnswer) || CharSequenceUtil.isBlank(trueAnswer)) {
+            return false;
+        }
+        final JSONArray testManAnswerArray = JSON.parseArray(testManAnswer);
+        final JSONArray trueAnswerArray = JSON.parseArray(trueAnswer);
+        for (Object obj : testManAnswerArray) {
+            boolean findTrueAns = false;
+            for (Object trueAnsObj : trueAnswerArray) {
+                if (obj.equals(trueAnsObj)) {
+                    findTrueAns = true;
+                    break;
+                }
+            }
+            if (!findTrueAns) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean updateObj(ExamDataUpdateReq examDataUpdateReq) {
+        ExamData examData = ExamDataConvert.INSTANCE.convert(examDataUpdateReq);
+        return examDataMapper.updateById(examData) > 0;
+    }
+
+    @Override
+    public boolean removeObjs(List<Long> ids) {
+        return examDataMapper.deleteBatchIds(ids) > 0;
+    }
+
+}
