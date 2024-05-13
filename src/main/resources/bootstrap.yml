@@ -54,5 +54,9 @@ mybatis-plus:
 validate-component-checker:
   package-scan:
     route: com.supcon.stuffexam.service.impl..*ServiceImpl.*(..)
+  flow-limit:
+    enabled: true
+    qps-count: 1
+    once-per-request-effective-time: 60
   scheduler-executor-custom:
     enabled: false

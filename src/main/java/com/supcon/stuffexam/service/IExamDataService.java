@@ -1,6 +1,7 @@
 package com.supcon.stuffexam.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.stuffexam.dto.examdata.*;
 import com.supcon.system.base.entity.basic.IBasicService;
@@ -67,5 +68,12 @@ public interface IExamDataService extends IBasicService<ExamData> {
      * @param body
      * @return
      */
-    Page<ExamDataResp> queryPage(SupRequestBody<Map<String, String>> body) throws Exception;
+    Page<ExamDataResp> queryPage(SupRequestBody<Map<String, String>> body, LoginInfoUserDTO loginInfoUserDTO) throws Exception;
+
+    /**
+     * 查看考试答案
+     * @param id
+     * @param loginInfoUserDTO
+     */
+    ExamConfigRespExamDataResp pageExamAnswer(Long id, LoginInfoUserDTO loginInfoUserDTO);
 }

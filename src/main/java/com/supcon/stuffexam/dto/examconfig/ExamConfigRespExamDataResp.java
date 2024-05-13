@@ -85,12 +85,12 @@ public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
 
     /**
      * 转ExamConfigExamDataResp
-     * @param examConfig
+     * @param examConfigResp
      * @param examData
      * @return
      */
-    public static ExamConfigRespExamDataResp toExamConfigExamDataResp(ExamConfigResp examConfig, ExamData examData) {
-        final ExamConfigRespExamDataResp examConfigRespExamDataResp = ExamConfigConvert.INSTANCE.convertExamConfigExamDataResp(examConfig);
+    public static ExamConfigRespExamDataResp toExamConfigExamDataResp(ExamConfigResp examConfigResp, ExamData examData) {
+        final ExamConfigRespExamDataResp examConfigRespExamDataResp = ExamConfigConvert.INSTANCE.convertExamConfigExamDataResp(examConfigResp);
         if (examData != null) {
             examConfigRespExamDataResp.setExamDataId(examData.getId())
                 .setTestMan(examData.getTestMan())

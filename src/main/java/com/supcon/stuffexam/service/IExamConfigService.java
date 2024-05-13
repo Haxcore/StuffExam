@@ -1,10 +1,12 @@
 package com.supcon.stuffexam.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
 import com.supcon.stuffexam.dto.common.IdDTO;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
-import com.supcon.stuffexam.dto.examconfig.*;
 import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
@@ -80,11 +82,6 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
     Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body) throws Exception;
 
     /**
-     * 查询答案
-     */
-    AlgResultResponseDTO queryAnswer(String algResult);
-
-    /**
      * 重新生成试题
      * @param idDTO
      */
@@ -95,4 +92,5 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @return
      */
     List<ExamConfigRespExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO) throws Exception;
+
 }
