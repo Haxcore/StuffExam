@@ -100,7 +100,7 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 1, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
     public SupResult<List<ExamConfigRespExamDataResp>> pageToDoExam() throws Exception{
-        return data(examConfigService.pageToDoExam(BasicController.getUser()));
+        return data(examConfigService.pageToDoExam(BasicController.getUser(), BasicController.getLoginInfo()));
     }
 
     /**
