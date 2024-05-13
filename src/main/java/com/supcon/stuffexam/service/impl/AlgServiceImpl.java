@@ -1,5 +1,6 @@
 package com.supcon.stuffexam.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.TypeReference;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
@@ -65,7 +66,11 @@ public class AlgServiceImpl implements IAlgService {
             throw new ServerException(ServerCodeMessage.serverError("获取算法数据失败，请联系管理员"));
         }
         try {
-            JSONUtil.toBean(response.body(), new TypeReference<AlgResultResponseDTO>() {}, false);
+            final AlgResultResponseDTO algResultResponseDTO = JSONUtil.toBean(response.body(), new TypeReference<AlgResultResponseDTO>() {
+            }, false);
+            if (CollUtil.isEmpty(algResultResponseDTO.getData())) {
+                log.warn("生成算法数据是获取到的算法返回AlgResultResponseDTO的数据为空，ExamConfig：{}，AlgResultResponseDTO：{},reqBody:{}", examConfig, algResultResponseDTO, reqBody);
+            }
             examConfig.setAlgResult(response.body());
         } catch (Exception e) {
             log.error("解析算法返回数据失败，", e);

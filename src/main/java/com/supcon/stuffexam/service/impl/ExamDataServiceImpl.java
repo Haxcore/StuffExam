@@ -4,6 +4,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
 import com.supcon.stuffexam.convert.examdata.ExamDataConvert;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
@@ -19,15 +20,19 @@ import com.supcon.stuffexam.mapper.ExamDataMapper;
 import com.supcon.stuffexam.service.IExamConfigService;
 import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
+import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -45,7 +50,13 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     private final ExamDataMapper examDataMapper;
 
-    private final IExamConfigService examConfigService;
+    private IExamConfigService examConfigService;
+
+    @Lazy
+    @Autowired
+    public void setExamConfigService(IExamConfigService examConfigService) {
+        this.examConfigService = examConfigService;
+    }
 
     @Override
     public ExamDataResp getObj(Long id) {
@@ -162,6 +173,15 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     @Override
     public boolean removeObjs(List<Long> ids) {
         return examDataMapper.deleteBatchIds(ids) > 0;
+    }
+
+    @Override
+    public Page<ExamDataResp> queryPage(SupRequestBody<Map<String, String>> body) throws Exception {
+        final List<ExamConfig> examConfigs = examConfigService.list();
+        final Page<ExamDataResp> examDataRespPage = (Page<ExamDataResp>) super.pageAutoQuery(body).convert(ExamDataConvert.INSTANCE::convert);
+        examDataRespPage.getRecords().forEach(examDataResp -> examConfigs.stream().filter(examConfig -> examConfig.getId().equals(examDataResp.getExamConfigId()))
+            .findFirst().ifPresent(examConfig -> examDataResp.setExamName(examConfig.getExamName())));
+        return examDataRespPage;
     }
 
 }

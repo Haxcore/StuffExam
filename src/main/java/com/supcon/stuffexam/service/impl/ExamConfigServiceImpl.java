@@ -5,34 +5,41 @@ import cn.hutool.core.lang.TypeReference;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.ExamStateEnum;
+import com.supcon.stuffexam.common.enums.IsPassEnum;
 import com.supcon.stuffexam.common.utils.FileUtil;
+import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
 import com.supcon.stuffexam.dto.alg.QuestionResponseDTO;
 import com.supcon.stuffexam.dto.common.IdDTO;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
-import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
+import com.supcon.stuffexam.dto.examconfig.*;
 import com.supcon.stuffexam.dto.file.FileDTO;
 import com.supcon.stuffexam.entity.ExamConfig;
+import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.stuffexam.mapper.ExamConfigMapper;
 import com.supcon.stuffexam.service.IAlgService;
 import com.supcon.stuffexam.service.IExamConfigService;
+import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.stuffexam.service.IMyFileService;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
+import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.SaveColValCheck;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.UpdateColValCheck;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
+import com.supcon.validatecomponentchecker.common.utils.StringUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -59,6 +66,16 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     private final Executor supExecutor;
 
+    private final StuffExamYmlConfig stuffExamYmlConfig;
+
+    private IExamDataService examDataService;
+
+    @Lazy
+    @Autowired
+    public void setExamDataService(IExamDataService examDataService) {
+        this.examDataService = examDataService;
+    }
+
     @Override
     public ExamConfigResp getObj(Long id) {
         ExamConfig examConfig = examConfigMapper.selectById(id);
@@ -69,7 +86,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     public Long saveObj(MultipartFile[] files, @SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq) {
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigCreateReq);
         updateFiles(examConfig, files);
-        examConfig.setTestState(2);
+        examConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
         examConfigMapper.insert(examConfig);
         return examConfig.getId();
     }
@@ -144,6 +161,30 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             final ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
             examConfigResp.setTotalQuestionNum(QuestionTypeParseDTO.totalQuestionNum(examConfig));
             examConfigResp.setTotalScore(QuestionTypeParseDTO.totalScore(examConfig));
+            if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseFake())) {
+                examConfigResp.setQuestionTypes("6-0-0");
+            }
+        });
+        return examConfigRespPage;
+    }
+
+    @Override
+    public Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body) throws Exception {
+        final Page<ExamConfigResp> examConfigRespPage = (Page<ExamConfigResp>) super.pageAutoQuery(body).convert(ExamConfigConvert.INSTANCE::convert);
+        examConfigRespPage.getRecords().forEach(examConfigResp -> {
+            examConfigResp.setFileDTOList(FileDTO.toFileDTOS(examConfigResp.getFileList()));
+            if (CharSequenceUtil.isNotBlank(examConfigResp.getAlgResult())) {
+                final AlgResultResponseDTO algResultResponseDTO = queryAnswer(examConfigResp.getAlgResult());
+                if (CollUtil.isNotEmpty(algResultResponseDTO.getData())) {
+                    examConfigResp.setAlgResult(JSON.toJSONString(algResultResponseDTO.getData()));
+                }
+            }
+            final ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
+            examConfigResp.setTotalQuestionNum(QuestionTypeParseDTO.totalQuestionNum(examConfig));
+            examConfigResp.setTotalScore(QuestionTypeParseDTO.totalScore(examConfig));
+            if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseFake())) {
+                examConfigResp.setQuestionTypes("6-0-0");
+            }
         });
         return examConfigRespPage;
     }
@@ -165,6 +206,38 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         }
         updateExam(byId);
         return examConfigMapper.updateById(byId) > 0;
+    }
+
+    @Override
+    public List<ExamConfigExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO) {
+        final List<ExamData> examDataList;
+        List<ExamConfig> examConfigs;
+        if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseFake())) {
+            examDataList = examDataService.list();
+            examConfigs = super.list();
+        } else {
+            examDataList = examDataService.list(Wrappers.lambdaQuery(ExamData.class).eq(ExamData::getTestMan, loginInfoUserDTO.getUsername()));
+            examConfigs = super.list();
+            examConfigs = examConfigs.stream().filter(examConfig -> {
+                if (CharSequenceUtil.isNotBlank(examConfig.getTestObjects())) {
+                    final String[] split = examConfig.getTestObjects().split(StringUtil.COMMA);
+                    final List<String> testObjs = Arrays.asList(split);
+                    return testObjs.contains(loginInfoUserDTO.getUsername());
+                }
+                return false;
+            }).collect(Collectors.toList());
+        }
+        final List<Long> successIdS = examDataList.stream().filter(examData -> IsPassEnum.YES.getState().equals(examData.getIsPass()))
+            .map(ExamData::getExamConfigId)
+            .collect(Collectors.toList());
+        final List<ExamData> failed = examDataList.stream().filter(examData -> IsPassEnum.NO.getState().equals(examData.getIsPass()))
+            .collect(Collectors.toList());
+        examConfigs = examConfigs.stream().filter(examConfig -> !successIdS.contains(examConfig.getId())).collect(Collectors.toList());
+        return examConfigs.stream().map(examConfig -> {
+            final ExamData failedExamData = failed.stream().filter(examData -> examData.getExamConfigId().equals(examConfig.getId()))
+                .findFirst().orElse(null);
+            return ExamConfigExamDataResp.toExamConfigExamDataResp(examConfig, failedExamData);
+        }).collect(Collectors.toList());
     }
 
 }

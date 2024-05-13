@@ -1,11 +1,14 @@
 package com.supcon.stuffexam.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.stuffexam.dto.examdata.*;
 import com.supcon.system.base.entity.basic.IBasicService;
+import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -58,4 +61,11 @@ public interface IExamDataService extends IBasicService<ExamData> {
      * @date 2024-05-12
      */
     boolean removeObjs(List<Long> ids);
+
+    /**
+     * 考试数据分页查询
+     * @param body
+     * @return
+     */
+    Page<ExamDataResp> queryPage(SupRequestBody<Map<String, String>> body) throws Exception;
 }

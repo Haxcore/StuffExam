@@ -33,13 +33,13 @@ public class QuestionTypeParseDTO {
         }
         final List<ScoreTypeNumDTO> scoreTypeNumDTOS = ScoreTypeNumDTO.toScoreTypeNumDTOS(questionTypes);
         for (ScoreTypeNumDTO scoreTypeNumDTO : scoreTypeNumDTOS) {
-            if (QuestionTypeEnum.MULTIPLE_CHOICE_NUM.getCode().equals(scoreTypeNumDTO.getType())) {
+            if (QuestionTypeEnum.MULTIPLE_CHOICE.getCode().equals(scoreTypeNumDTO.getType())) {
                 questionTypeParseDTO.setMultipleChoiceNum(String.valueOf(scoreTypeNumDTO.getNum()));
             }
             if (QuestionTypeEnum.TRUE_FALSE.getCode().equals(scoreTypeNumDTO.getType())) {
                 questionTypeParseDTO.setTrueFalseNum(String.valueOf(scoreTypeNumDTO.getNum()));
             }
-            if (QuestionTypeEnum.BLANK_FILLING_NUM.getCode().equals(scoreTypeNumDTO.getType())) {
+            if (QuestionTypeEnum.BLANK_FILLING.getCode().equals(scoreTypeNumDTO.getType())) {
                 questionTypeParseDTO.setBlankFillingNum(String.valueOf(scoreTypeNumDTO.getNum()));
             }
             if (QuestionTypeEnum.SUBJECTIVE.getCode().equals(scoreTypeNumDTO.getType())) {
