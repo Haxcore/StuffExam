@@ -1,6 +1,5 @@
 package com.supcon.stuffexam.dto.examdata;
 
-import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.system.base.entity.BasicUserEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -42,11 +41,8 @@ public class ExamDataResp extends BasicUserEntity<String, Long> {
 
     @ApiModelProperty(value = "是否通过，0-未通过，1-通过")
     private Integer isPass;
-    private ExamConfig examConfig;
-    private Integer totalScore;
-    private Integer totalCount;
 
-
-
+    @ApiModelProperty(value = "考试名称")
+    private String examName;
 
 }

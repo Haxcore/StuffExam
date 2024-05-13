@@ -12,13 +12,13 @@ import java.util.List;
 public enum QuestionTypeEnum {
 
     // 选择题
-    MULTIPLE_CHOICE_NUM("multiple_choice_num"),
+    MULTIPLE_CHOICE("multiple_choice"),
 
     // 判断题
     TRUE_FALSE("true_false"),
 
     // 填空题
-    BLANK_FILLING_NUM("blank_filling"),
+    BLANK_FILLING("blank_filling"),
 
     // 主观题
     SUBJECTIVE("subjective");
@@ -27,9 +27,9 @@ public enum QuestionTypeEnum {
     public static final List<String> VALID_QUESTION_TYPE = new ArrayList<>();
 
     static {
-        VALID_QUESTION_TYPE.add(MULTIPLE_CHOICE_NUM.getCode());
+        VALID_QUESTION_TYPE.add(MULTIPLE_CHOICE.getCode());
         VALID_QUESTION_TYPE.add(TRUE_FALSE.getCode());
-        VALID_QUESTION_TYPE.add(BLANK_FILLING_NUM.getCode());
+        VALID_QUESTION_TYPE.add(BLANK_FILLING.getCode());
         VALID_QUESTION_TYPE.add(SUBJECTIVE.getCode());
     }
 

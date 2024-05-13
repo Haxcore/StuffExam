@@ -2,11 +2,8 @@ package com.supcon.stuffexam.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
-import com.supcon.stuffexam.convert.examdata.ExamDataConvert;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
-import com.supcon.stuffexam.entity.ExamConfig;
-import com.supcon.stuffexam.service.IExamConfigService;
 import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.system.base.entity.basic.BasicController;
 import com.supcon.systembase.logapi.annotation.SysServiceLog;
@@ -43,7 +40,6 @@ import java.util.Map;
 public class ExamDataController extends BasicController {
 
     private final IExamDataService examDataService;
-    private final IExamConfigService examConfigService;
 
     /**
      * <p>Title:多功能查询分页</p>
@@ -57,12 +53,7 @@ public class ExamDataController extends BasicController {
     @ApiOperationSupport(order = 1, author = "qyf")
     @SysServiceLog(moduleName = "考试数据表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
     public SupResult<Page<ExamDataResp>> queryPageList(@Valid @RequestBody SupRequestBody<Map<String, String>> body) throws Exception{
-        SupResult<Page<ExamDataResp>> data = data((Page<ExamDataResp>) examDataService.pageAutoQuery(body).convert(ExamDataConvert.INSTANCE::convert));
-        data.getContent().getRecords().stream().forEach(x->{
-             ExamConfig config = examConfigService.getById(x.getExamConfigId());
-             x.setExamConfig(config);
-        });
-        return data;
+        return data(examDataService.queryPage(body));
     }
 
 //    /**

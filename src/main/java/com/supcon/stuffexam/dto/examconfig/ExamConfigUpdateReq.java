@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
+import org.hibernate.validator.constraints.Range;
 
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
@@ -39,17 +40,16 @@ public class ExamConfigUpdateReq implements Serializable {
     private String questionTypes;
 
     @ApiModelProperty(value = "合格分数")
+    @Range(message = "{合格分数}:{}", min = 0)
     private BigDecimal passMark;
 
     @ApiModelProperty(value = "考试限时（min）")
+    @Range(message = "{考试限时（min）}:{}", min = 1, max = 999)
     private Integer timeLimit;
 
     @ApiModelProperty(value = "考试对象(最大1024字符)", example = "考试对象")
     @Length(max = 1024, message = "{考试对象(最大1024字符)}：{}")
     private String testObjects;
-
-    @ApiModelProperty(value = "状态，1-生成中，2-待发布，3-已发布")
-    private Integer testState;
 
     @ApiModelProperty(value = "是否需要更新上传文件")
     @NotNull(message = "{是否需要更新上传文件}: {}")

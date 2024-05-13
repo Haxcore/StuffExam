@@ -7,6 +7,7 @@ import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.dto.examconfig.*;
 import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemcommon.entity.SupRequestBody;
+import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -72,6 +73,13 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
     Page<ExamConfigResp> queryPage(SupRequestBody<Map<String, String>> body) throws Exception;
 
     /**
+     * 携带答案和解释的多功能查询分页（仅管理员）
+     * @param body
+     * @return
+     */
+    Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body) throws Exception;
+
+    /**
      * 查询答案
      */
     AlgResultResponseDTO queryAnswer(String algResult);
@@ -81,4 +89,10 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @param idDTO
      */
     Boolean regenerate(IdDTO idDTO);
+
+    /**
+     * 查询该考生未通过考试科目
+     * @return
+     */
+    List<ExamConfigExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO);
 }

@@ -81,9 +81,6 @@ public class ExamConfig extends BasicUserEntity<String, Long> {
         if (CharSequenceUtil.isNotBlank(examConfig.getTestObjects())) {
             this.setTestObjects(examConfig.getTestObjects());
         }
-        if (ObjectUtil.isNotNull(examConfig.getTestState())) {
-            this.setTestState(examConfig.getTestState());
-        }
         return this;
     }
 

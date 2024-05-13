@@ -30,4 +30,10 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.alg.url.get-exam-paper}")
     private String getExamPaperUrl;
 
+    @Value(value = "${stuff-exam-app.auth.enable:true}")
+    private Boolean isEnableAuth;
+
+    @Value(value = "${stuff-exam-app.temp.is-use-fake:true}")
+    private Boolean isUseFake;
+
 }
