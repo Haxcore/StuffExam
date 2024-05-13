@@ -7,8 +7,10 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.ExamStateEnum;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
+import com.supcon.stuffexam.common.utils.AuthUtil;
 import com.supcon.stuffexam.common.utils.ExamConfigRespCommonMethodUtil;
 import com.supcon.stuffexam.common.utils.FileUtil;
+import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
@@ -25,9 +27,15 @@ import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.stuffexam.service.IMyFileService;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
+import com.supcon.systemcommon.entity.SupResult;
 import com.supcon.systemcommon.exception.ClientException;
+import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
+import com.supcon.systemcommon.exception.code.ServerCodeMessage;
+import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
+import com.supcon.systemmanagerapi.dto.LoginInfoRoleDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
+import com.supcon.systemmanagerapi.feign.SystemManagerFeign;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.SaveColValCheck;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.UpdateColValCheck;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
@@ -38,10 +46,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
@@ -67,6 +72,8 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     private final Executor supExecutor;
 
     private final StuffExamYmlConfig stuffExamYmlConfig;
+
+    private final SystemManagerFeign systemManagerFeign;
 
     private IExamDataService examDataService;
 
@@ -195,15 +202,26 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         final List<ExamData> examDataList = examDataService.list(Wrappers.lambdaQuery(ExamData.class).eq(ExamData::getTestMan, loginInfoUserDTO.getUsername()));;
         List<ExamConfigResp> examConfigs = this.queryPage(SupRequestBody.allPageData(new HashMap<>())).getRecords();
         if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseTestObject())) {
-            // 找到自己的试题
-            examConfigs = examConfigs.stream().filter(examConfig -> {
-                if (CharSequenceUtil.isNotBlank(examConfig.getTestObjects())) {
-                    final String[] split = examConfig.getTestObjects().split(StringUtil.COMMA);
-                    final List<String> testObjs = Arrays.asList(split);
-                    return testObjs.contains(loginInfoUserDTO.getUsername()); //TODO 到底是针对用户还是针对角色？
-                }
-                return false;
-            }).collect(Collectors.toList());
+            final SupResult<LoginInfoDTO> loginInfoDTOSupResult = systemManagerFeign.loadUserInfoByUsername(loginInfoUserDTO.getUsername());
+            if (loginInfoDTOSupResult == null || Boolean.FALSE.equals(loginInfoDTOSupResult.getSuccess())) {
+                throw new ServerException(ServerCodeMessage.serverError("获取用户角色信息失败，请联系管理员"));
+            }
+            if (CollUtil.isNotEmpty(loginInfoDTOSupResult.getContent().getRoles())) {
+                // 找到自己的试题
+                examConfigs = examConfigs.stream().filter(examConfig -> {
+                    if (CharSequenceUtil.isNotBlank(examConfig.getTestObjects())) {
+                        final String[] split = examConfig.getTestObjects().split(StringUtil.COMMA);
+                        final Set<String> testObjs = Arrays.stream(split).collect(Collectors.toSet());
+                        // 目前是用的角色
+                        return StuffExamCommonUtil.hasRetain(loginInfoDTOSupResult.getContent().getRoles().stream()
+                            .map(LoginInfoRoleDTO::getName)
+                            .collect(Collectors.toSet()), testObjs);
+                    }
+                    return false;
+                }).collect(Collectors.toList());
+            } else if (AuthUtil.authCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
+                examConfigs.clear();
+            }
         }
         final List<Long> successIdS = examDataList.stream().filter(examData -> IsPassEnum.YES.getState().equals(examData.getIsPass()))
             .map(ExamData::getExamConfigId)
