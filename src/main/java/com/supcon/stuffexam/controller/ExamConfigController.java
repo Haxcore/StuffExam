@@ -156,7 +156,7 @@ public class ExamConfigController extends BasicController {
      * @param id
      * @return
      */
-    @PostMapping("publish/{id}")
+    @GetMapping("publish/{id}")
     @ApiOperation("发布")
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-新增", operateType = OperateTypeEnum.LOG_TYPE_ADD)
@@ -176,7 +176,7 @@ public class ExamConfigController extends BasicController {
      * @param id
      * @return
      */
-    @PostMapping("unPublish/{id}")
+    @GetMapping("unPublish/{id}")
     @ApiOperation("撤回发布")
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-新增", operateType = OperateTypeEnum.LOG_TYPE_ADD)
