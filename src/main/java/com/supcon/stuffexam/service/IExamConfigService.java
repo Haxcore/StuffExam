@@ -94,5 +94,5 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * 查询该考生未通过考试科目
      * @return
      */
-    List<ExamConfigExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO);
+    List<ExamConfigRespExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO) throws Exception;
 }

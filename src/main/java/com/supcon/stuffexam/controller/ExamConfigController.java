@@ -8,7 +8,7 @@ import com.supcon.stuffexam.common.enums.ExamStateEnum;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.dto.common.IdDTO;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigExamDataResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
@@ -78,7 +78,7 @@ public class ExamConfigController extends BasicController {
     @ApiOperation("查询该考生未通过考试科目")
     @ApiOperationSupport(order = 1, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
-    public SupResult<List<ExamConfigExamDataResp>> pageToDoExam() throws Exception{
+    public SupResult<List<ExamConfigRespExamDataResp>> pageToDoExam() throws Exception{
         return data(examConfigService.pageToDoExam(BasicController.getUser()));
     }
 
