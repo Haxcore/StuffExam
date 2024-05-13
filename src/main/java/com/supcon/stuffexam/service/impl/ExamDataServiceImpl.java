@@ -6,10 +6,16 @@ import com.alibaba.fastjson2.JSONArray;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
+import com.supcon.stuffexam.common.utils.AuthUtil;
+import com.supcon.stuffexam.common.utils.ExamConfigRespCommonMethodUtil;
+import com.supcon.stuffexam.config.StuffExamYmlConfig;
+import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.convert.examdata.ExamDataConvert;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
 import com.supcon.stuffexam.dto.alg.QuestionDTO;
 import com.supcon.stuffexam.dto.alg.QuestionTestManDTO;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
@@ -24,6 +30,7 @@ import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
+import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,6 +59,8 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     private IExamConfigService examConfigService;
 
+    private final StuffExamYmlConfig stuffExamYmlConfig;
+
     @Lazy
     @Autowired
     public void setExamConfigService(IExamConfigService examConfigService) {
@@ -75,7 +84,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         if (examConfig == null) {
             throw new ClientException(ClientCodeMessage.userParameterError("该试题不存在，请联系管理员"));
         }
-        final AlgResultResponseDTO algResultResponseDTO = examConfigService.queryAnswer(examConfig.getAlgResult());
+        final AlgResultResponseDTO algResultResponseDTO = ExamConfigRespCommonMethodUtil.queryAnswer(examConfig.getAlgResult());
         final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
         final BigDecimal score = calcScore(examDataCreateReq.getQuestionTestManDTOS(), algResultResponseDTO.getData(), scoreTypeNumDTOS);
         if (byQuery == null) {
@@ -176,12 +185,32 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     }
 
     @Override
-    public Page<ExamDataResp> queryPage(SupRequestBody<Map<String, String>> body) throws Exception {
+    public Page<ExamDataResp> queryPage(SupRequestBody<Map<String, String>> body, LoginInfoUserDTO loginInfoUserDTO) throws Exception {
         final List<ExamConfig> examConfigs = examConfigService.list();
+        if (AuthUtil.authCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
+            body.getData().put("testMan", loginInfoUserDTO.getUsername());
+        }
         final Page<ExamDataResp> examDataRespPage = (Page<ExamDataResp>) super.pageAutoQuery(body).convert(ExamDataConvert.INSTANCE::convert);
         examDataRespPage.getRecords().forEach(examDataResp -> examConfigs.stream().filter(examConfig -> examConfig.getId().equals(examDataResp.getExamConfigId()))
             .findFirst().ifPresent(examConfig -> examDataResp.setExamName(examConfig.getExamName())));
         return examDataRespPage;
     }
 
+
+    @Override
+    public ExamConfigRespExamDataResp pageExamAnswer(Long id, LoginInfoUserDTO loginInfoUserDTO) {
+        final ExamData byId = CommonUtil.tryGetById(this, id, "考试记录不存在，请先参加考试");
+        if (CharSequenceUtil.isNotBlank(byId.getTestMan()) &&
+            loginInfoUserDTO != null && CharSequenceUtil.isNotBlank(loginInfoUserDTO.getUsername()) &&
+            !byId.getTestMan().equals(loginInfoUserDTO.getUsername())) {
+            // 需要过滤自己的，如果不是自己的直接报错
+            throw new ClientException(ClientCodeMessage.userParameterError("无法查看其他考生的相关内容"));
+        }
+        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, byId.getExamConfigId(), "考试配置不存在");
+        final ExamConfigResp examConfigResp = ExamConfigConvert.INSTANCE.convert(examConfig);
+        ExamConfigRespCommonMethodUtil.fillExamConfigResp(examConfigResp);
+        examConfigResp.setTotalQuestionNum(QuestionTypeParseDTO.totalQuestionNum(examConfig));
+        examConfigResp.setTotalScore(QuestionTypeParseDTO.totalScore(examConfig));
+        return ExamConfigRespExamDataResp.toExamConfigExamDataResp(examConfigResp, byId);
+    }
 }

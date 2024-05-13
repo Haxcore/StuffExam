@@ -2,6 +2,7 @@ package com.supcon.stuffexam.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
 import com.supcon.stuffexam.service.IExamDataService;
@@ -15,10 +16,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import java.util.Map;
@@ -53,7 +51,21 @@ public class ExamDataController extends BasicController {
     @ApiOperationSupport(order = 1, author = "qyf")
     @SysServiceLog(moduleName = "考试数据表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
     public SupResult<Page<ExamDataResp>> queryPageList(@Valid @RequestBody SupRequestBody<Map<String, String>> body) throws Exception{
-        return data(examDataService.queryPage(body));
+        return data(examDataService.queryPage(body, BasicController.getUser()));
+    }
+
+    /**
+     * <p>Title:查看某考试试题答案（必须先考过试）</p>
+     *
+     * @author qyf
+     * @date 2024-05-12
+     */
+    @GetMapping("pageExamAnswer/{id}")
+    @ApiOperation("查看某考试试题答案（必须先考过试）")
+    @ApiOperationSupport(order = 1, author = "qyf")
+    @SysServiceLog(moduleName = "考试数据表-查看某考试试题答案（必须先考过试）", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
+    public SupResult<ExamConfigRespExamDataResp> pageExamAnswer(@PathVariable("id") Long id) throws Exception{
+        return data(examDataService.pageExamAnswer(id, BasicController.getUser()));
     }
 
 //    /**

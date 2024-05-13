@@ -33,7 +33,7 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.auth.enable:true}")
     private Boolean isEnableAuth;
 
-    @Value(value = "${stuff-exam-app.temp.is-use-fake:true}")
-    private Boolean isUseFake;
+    @Value(value = "${stuff-exam-app.is-use-test-object:false}")
+    private Boolean isUseTestObject;
 
 }
