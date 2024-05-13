@@ -2,7 +2,6 @@ package com.supcon.stuffexam.dto.examconfig;
 
 import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.dto.file.FileDTO;
-import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.system.base.entity.BasicUserEntity;
 import io.swagger.annotations.ApiModelProperty;
@@ -25,7 +24,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class ExamConfigExamDataResp extends BasicUserEntity<String, Long> {
+public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
 
     private static final long serialVersionUID = 1L;
 
@@ -90,10 +89,10 @@ public class ExamConfigExamDataResp extends BasicUserEntity<String, Long> {
      * @param examData
      * @return
      */
-    public static ExamConfigExamDataResp toExamConfigExamDataResp(ExamConfig examConfig, ExamData examData) {
-        final ExamConfigExamDataResp examConfigExamDataResp = ExamConfigConvert.INSTANCE.convertExamConfigExamDataResp(examConfig);
+    public static ExamConfigRespExamDataResp toExamConfigExamDataResp(ExamConfigResp examConfig, ExamData examData) {
+        final ExamConfigRespExamDataResp examConfigRespExamDataResp = ExamConfigConvert.INSTANCE.convertExamConfigExamDataResp(examConfig);
         if (examData != null) {
-            examConfigExamDataResp.setExamDataId(examData.getId())
+            examConfigRespExamDataResp.setExamDataId(examData.getId())
                 .setTestMan(examData.getTestMan())
                 .setExamConfigId(examData.getExamConfigId())
                 .setTestCount(examData.getTestCount())
@@ -101,7 +100,7 @@ public class ExamConfigExamDataResp extends BasicUserEntity<String, Long> {
                 .setAnswer(examData.getAnswer())
                 .setIsPass(examData.getIsPass());
         }
-        return examConfigExamDataResp;
+        return examConfigRespExamDataResp;
     }
 
 }

@@ -40,6 +40,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -209,15 +210,15 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public List<ExamConfigExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO) {
+    public List<ExamConfigRespExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO) throws Exception {
         final List<ExamData> examDataList;
-        List<ExamConfig> examConfigs;
+        List<ExamConfigResp> examConfigs;
         if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseFake())) {
             examDataList = examDataService.list();
-            examConfigs = super.list();
+            examConfigs = this.queryPage(SupRequestBody.allPageData(new HashMap<>())).getRecords();
         } else {
             examDataList = examDataService.list(Wrappers.lambdaQuery(ExamData.class).eq(ExamData::getTestMan, loginInfoUserDTO.getUsername()));
-            examConfigs = super.list();
+            examConfigs = this.queryPage(SupRequestBody.allPageData(new HashMap<>())).getRecords();
             examConfigs = examConfigs.stream().filter(examConfig -> {
                 if (CharSequenceUtil.isNotBlank(examConfig.getTestObjects())) {
                     final String[] split = examConfig.getTestObjects().split(StringUtil.COMMA);
@@ -236,7 +237,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         return examConfigs.stream().map(examConfig -> {
             final ExamData failedExamData = failed.stream().filter(examData -> examData.getExamConfigId().equals(examConfig.getId()))
                 .findFirst().orElse(null);
-            return ExamConfigExamDataResp.toExamConfigExamDataResp(examConfig, failedExamData);
+            return ExamConfigRespExamDataResp.toExamConfigExamDataResp(examConfig, failedExamData);
         }).collect(Collectors.toList());
     }
 
