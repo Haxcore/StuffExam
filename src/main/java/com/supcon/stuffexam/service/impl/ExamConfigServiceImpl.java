@@ -27,15 +27,11 @@ import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.stuffexam.service.IMyFileService;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
-import com.supcon.systemcommon.entity.SupResult;
 import com.supcon.systemcommon.exception.ClientException;
-import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
-import com.supcon.systemcommon.exception.code.ServerCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoRoleDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
-import com.supcon.systemmanagerapi.feign.SystemManagerFeign;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.SaveColValCheck;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.UpdateColValCheck;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
@@ -72,8 +68,6 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     private final Executor supExecutor;
 
     private final StuffExamYmlConfig stuffExamYmlConfig;
-
-    private final SystemManagerFeign systemManagerFeign;
 
     private IExamDataService examDataService;
 
@@ -198,22 +192,18 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public List<ExamConfigRespExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO) throws Exception {
+    public List<ExamConfigRespExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO, LoginInfoDTO loginInfoDTO) throws Exception {
         final List<ExamData> examDataList = examDataService.list(Wrappers.lambdaQuery(ExamData.class).eq(ExamData::getTestMan, loginInfoUserDTO.getUsername()));;
         List<ExamConfigResp> examConfigs = this.queryPage(SupRequestBody.allPageData(new HashMap<>())).getRecords();
         if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseTestObject())) {
-            final SupResult<LoginInfoDTO> loginInfoDTOSupResult = systemManagerFeign.loadUserInfoByUsername(loginInfoUserDTO.getUsername());
-            if (loginInfoDTOSupResult == null || Boolean.FALSE.equals(loginInfoDTOSupResult.getSuccess())) {
-                throw new ServerException(ServerCodeMessage.serverError("获取用户角色信息失败，请联系管理员"));
-            }
-            if (CollUtil.isNotEmpty(loginInfoDTOSupResult.getContent().getRoles())) {
+            if (loginInfoDTO != null && CollUtil.isNotEmpty(loginInfoDTO.getRoles())) {
                 // 找到自己的试题
                 examConfigs = examConfigs.stream().filter(examConfig -> {
                     if (CharSequenceUtil.isNotBlank(examConfig.getTestObjects())) {
                         final String[] split = examConfig.getTestObjects().split(StringUtil.COMMA);
                         final Set<String> testObjs = Arrays.stream(split).collect(Collectors.toSet());
                         // 目前是用的角色
-                        return StuffExamCommonUtil.hasRetain(loginInfoDTOSupResult.getContent().getRoles().stream()
+                        return StuffExamCommonUtil.hasRetain(loginInfoDTO.getRoles().stream()
                             .map(LoginInfoRoleDTO::getName)
                             .collect(Collectors.toSet()), testObjs);
                     }

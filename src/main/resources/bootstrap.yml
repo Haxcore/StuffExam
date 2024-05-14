@@ -58,5 +58,6 @@ validate-component-checker:
     enabled: true
     qps-count: 1
     once-per-request-effective-time: 60
+    sentinel-package-scan-route: classpath:com/supcon/stuffexam/controller/**/*.class
   scheduler-executor-custom:
     enabled: false

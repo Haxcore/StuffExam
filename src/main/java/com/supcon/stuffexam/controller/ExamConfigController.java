@@ -22,6 +22,7 @@ import com.supcon.systemcommon.entity.SupResult;
 import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ServerCodeMessage;
 import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimit;
+import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimitScan;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,7 @@ import java.util.Map;
 @Validated
 @Api(tags = "考试配置表")
 @Slf4j
+@FlowLimitScan
 public class ExamConfigController extends BasicController {
 
     private final IExamConfigService examConfigService;
@@ -100,7 +102,7 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 1, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
     public SupResult<List<ExamConfigRespExamDataResp>> pageToDoExam() throws Exception{
-        return data(examConfigService.pageToDoExam(BasicController.getUser()));
+        return data(examConfigService.pageToDoExam(BasicController.getUser(), BasicController.getLoginInfo()));
     }
 
     /**

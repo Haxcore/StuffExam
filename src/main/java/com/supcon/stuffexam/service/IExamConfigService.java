@@ -9,6 +9,7 @@ import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemcommon.entity.SupRequestBody;
+import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -91,6 +92,6 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * 查询该考生未通过考试科目
      * @return
      */
-    List<ExamConfigRespExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO) throws Exception;
+    List<ExamConfigRespExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO, LoginInfoDTO loginInfoDTO) throws Exception;
 
 }
