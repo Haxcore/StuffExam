@@ -32,7 +32,6 @@ import com.supcon.systemcommon.exception.code.ClientCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoRoleDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
-import com.supcon.systemmanagerapi.feign.SystemManagerFeign;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.SaveColValCheck;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.UpdateColValCheck;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;

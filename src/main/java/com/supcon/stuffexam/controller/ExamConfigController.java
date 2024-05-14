@@ -22,6 +22,7 @@ import com.supcon.systemcommon.entity.SupResult;
 import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ServerCodeMessage;
 import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimit;
+import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimitScan;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,7 @@ import java.util.Map;
 @Validated
 @Api(tags = "考试配置表")
 @Slf4j
+@FlowLimitScan
 public class ExamConfigController extends BasicController {
 
     private final IExamConfigService examConfigService;
