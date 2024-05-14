@@ -69,7 +69,7 @@ public class AlgServiceImpl implements IAlgService {
             final AlgResultResponseDTO algResultResponseDTO = JSONUtil.toBean(response.body(), new TypeReference<AlgResultResponseDTO>() {
             }, false);
             if (CollUtil.isEmpty(algResultResponseDTO.getData())) {
-                log.warn("生成算法数据是获取到的算法返回AlgResultResponseDTO的数据为空，ExamConfig：{}，AlgResultResponseDTO：{},reqBody:{}", examConfig, algResultResponseDTO, reqBody);
+                log.warn("生成算法数据是获取到的算法返回AlgResultResponseDTO的数据为空，ExamConfig:{}，AlgResultResponseDTO：{},reqBody:{}", examConfig, algResultResponseDTO, reqBody);
             }
             examConfig.setAlgResult(response.body());
         } catch (Exception e) {
