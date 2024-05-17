@@ -2,8 +2,11 @@ package com.supcon.stuffexam.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
+import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
+import com.supcon.stuffexam.dto.examdata.ExamDataResp;
+import com.supcon.stuffexam.dto.examdata.ExamDataUpdateReq;
+import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
-import com.supcon.stuffexam.dto.examdata.*;
 import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
@@ -33,7 +36,7 @@ public interface IExamDataService extends IBasicService<ExamData> {
     ExamDataResp getObj(Long id);
 
     /**
-     * 保存
+     * 用于知识型考试保存
      *
      * @param examDataCreateReq 对象创建实体
      * @return 对象ID
@@ -41,6 +44,15 @@ public interface IExamDataService extends IBasicService<ExamData> {
      * @date 2024-05-12
      */
     Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO);
+
+    /**
+     * 用于操作型考试保存
+     *
+     * @return 对象ID
+     * @author qyf
+     * @date 2024-05-12
+     */
+    Long operateSaveObj(ExamConfig examConfig, ExamData examData, LoginInfoUserDTO loginInfoUserDTO);
 
     /**
      * 更新

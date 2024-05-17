@@ -2,10 +2,7 @@ package com.supcon.stuffexam.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.dto.common.IdDTO;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
+import com.supcon.stuffexam.dto.examconfig.*;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemcommon.entity.SupRequestBody;
@@ -48,7 +45,16 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
     Long saveObj(MultipartFile[] files, ExamConfigCreateReq examConfigCreateReq);
 
     /**
-     * 更新
+     * 保存操作考试
+     *
+     * @return 对象ID
+     * @author qyf
+     * @date 2024-05-11
+     */
+    Long saveObj(ExamConfigOperateCreateReq examConfigOperateCreateReq);
+
+    /**
+     * 更新知识考试
      *
      * @param examConfigUpdateReq 对象更新实体
      * @return 更新是否成功
@@ -57,6 +63,14 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      */
     boolean updateObj(MultipartFile[] files, ExamConfigUpdateReq examConfigUpdateReq);
 
+    /**
+     * 更新操作考试
+     *
+     * @return 更新是否成功
+     * @author qyf
+     * @date 2024-05-11
+     */
+    boolean updateObj(ExamConfigOperateUpdateReq examConfigOperateUpdateReq);
 
     /**
      * 批量删除
@@ -92,6 +106,6 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * 查询该考生未通过考试科目
      * @return
      */
-    List<ExamConfigRespExamDataResp> pageToDoExam(LoginInfoUserDTO loginInfoUserDTO, LoginInfoDTO loginInfoDTO) throws Exception;
+    List<ExamConfigRespExamDataResp> pageToDoExam(Integer type, LoginInfoUserDTO loginInfoUserDTO, LoginInfoDTO loginInfoDTO) throws Exception;
 
 }

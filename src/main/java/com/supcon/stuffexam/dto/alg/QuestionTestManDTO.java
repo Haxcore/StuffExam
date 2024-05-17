@@ -1,8 +1,10 @@
 package com.supcon.stuffexam.dto.alg;
 
+import com.alibaba.fastjson2.JSON;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.NotBlank;
 
 /**
@@ -22,5 +24,15 @@ public class QuestionTestManDTO {
     @ApiModelProperty(value = "答案")
     @NotBlank(message = "{答案}: {}")
     private String answer;
+
+    @AssertTrue(message = "{answer格式不合法}")
+    public boolean isAnswerValid() {
+        try {
+            JSON.parseArray(answer);
+        } catch (Exception e) {
+            return false;
+        }
+        return true;
+    }
 
 }

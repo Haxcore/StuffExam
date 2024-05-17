@@ -7,10 +7,7 @@ import com.supcon.stuffexam.common.enums.ExamStateEnum;
 import com.supcon.stuffexam.common.utils.AuthUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.dto.common.IdDTO;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
-import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
+import com.supcon.stuffexam.dto.examconfig.*;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.service.IExamConfigService;
 import com.supcon.system.base.entity.basic.BasicController;
@@ -57,6 +54,8 @@ public class ExamConfigController extends BasicController {
 
     private final StuffExamYmlConfig stuffExamYmlConfig;
 
+    private static final String NO_PERMIT = "没有操作权限";
+
     /**
      * <p>Title:多功能查询分页</p>
      *
@@ -86,7 +85,7 @@ public class ExamConfigController extends BasicController {
     public SupResult<Page<ExamConfigResp>> pageAuth(@Valid @RequestBody SupRequestBody<Map<String, String>> body) throws Exception{
         if (AuthUtil.authCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求pageAuth，返回空数据");
-            throw new ServerException(ServerCodeMessage.serverError("没有操作权限"));
+            throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
         }
         return data(examConfigService.queryPageAuth(body));
     }
@@ -97,12 +96,12 @@ public class ExamConfigController extends BasicController {
      * @author qyf
      * @date 2024-05-11
      */
-    @GetMapping("pageToDoExam")
+    @GetMapping("pageToDoExam/{type}")
     @ApiOperation("查询该考生未通过考试科目")
     @ApiOperationSupport(order = 1, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
-    public SupResult<List<ExamConfigRespExamDataResp>> pageToDoExam() throws Exception{
-        return data(examConfigService.pageToDoExam(BasicController.getUser(), BasicController.getLoginInfo()));
+    public SupResult<List<ExamConfigRespExamDataResp>> pageToDoExam(@PathVariable("type") Integer type) throws Exception{
+        return data(examConfigService.pageToDoExam(type, BasicController.getUser(), BasicController.getLoginInfo()));
     }
 
     /**
@@ -138,19 +137,35 @@ public class ExamConfigController extends BasicController {
 //    }
 
     /**
-     * <p>Title:新增</p>
+     * <p>Title:新增知识考试</p>
      * <p>Description:</p>
      *
      * @author qyf
      * @date 2024-05-11
      */
     @PostMapping("add")
-    @ApiOperation("新增")
+    @ApiOperation("新增知识考试")
     @ApiOperationSupport(order = 3, author = "qyf")
-    @SysServiceLog(moduleName = "考试配置表-新增", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    @SysServiceLog(moduleName = "考试配置表-新增知识考试", operateType = OperateTypeEnum.LOG_TYPE_ADD)
     @FlowLimit
     public SupResult<Long> add(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigCreateReq examConfigCreateReq){
         Long id = examConfigService.saveObj(files, examConfigCreateReq);
+        return data(id);
+    }
+
+    /**
+     * <p>Title:新增操作考试</p>
+     * <p>Description:</p>
+     *
+     * @author qyf
+     * @date 2024-05-11
+     */
+    @PostMapping("addOperateExam")
+    @ApiOperation("新增操作考试")
+    @ApiOperationSupport(order = 3, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-新增操作考试", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    public SupResult<Long> addOperateExam(@Valid @RequestBody ExamConfigOperateCreateReq examConfigOperateCreateReq){
+        Long id = examConfigService.saveObj(examConfigOperateCreateReq);
         return data(id);
     }
 
@@ -166,7 +181,7 @@ public class ExamConfigController extends BasicController {
     public SupResult<Boolean> publish(@PathVariable("id") Long id){
         if (AuthUtil.authCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求publish/{id}，返回空数据");
-            throw new ServerException(ServerCodeMessage.serverError("没有操作权限"));
+            throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
         }
         LambdaUpdateWrapper<ExamConfig> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         lambdaUpdateWrapper.eq(ExamConfig::getId, id).set(ExamConfig::getTestState, ExamStateEnum.PUBLISHED.getState());
@@ -186,7 +201,7 @@ public class ExamConfigController extends BasicController {
     public SupResult<Boolean> unPublish(@PathVariable("id") Long id){
         if (AuthUtil.authCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求unPublish/{id}，返回空数据");
-            throw new ServerException(ServerCodeMessage.serverError("没有操作权限"));
+            throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
         }
         LambdaUpdateWrapper<ExamConfig> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         lambdaUpdateWrapper.eq(ExamConfig::getId, id).set(ExamConfig::getTestState, ExamStateEnum.TOBE_PUBLISHED.getState());
@@ -195,19 +210,36 @@ public class ExamConfigController extends BasicController {
     }
 
     /**
-     * <p>Title:修改</p>
+     * <p>Title:修改知识型考试</p>
      * <p>Description:</p>
      *
      * @author qyf
      * @date 2024-05-11
      */
     @PutMapping("update")
-    @ApiOperation("修改")
+    @ApiOperation("修改知识型考试")
     @ApiOperationSupport(order = 4, author = "qyf")
-    @SysServiceLog(moduleName = "考试配置表-修改", operateType = OperateTypeEnum.LOG_TYPE_UPDATE)
+    @SysServiceLog(moduleName = "考试配置表-修改知识型考试", operateType = OperateTypeEnum.LOG_TYPE_UPDATE)
     @FlowLimit
     public SupResult<Boolean> update(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigUpdateReq examConfigUpdateReq){
         boolean isUpdate = examConfigService.updateObj(files, examConfigUpdateReq);
+        return status(isUpdate);
+    }
+
+    /**
+     * <p>Title:修改操作型考试</p>
+     * <p>Description:</p>
+     *
+     * @author qyf
+     * @date 2024-05-11
+     */
+    @PutMapping("updateOperateExam")
+    @ApiOperation("修改操作型考试")
+    @ApiOperationSupport(order = 4, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-修改操作型考试", operateType = OperateTypeEnum.LOG_TYPE_UPDATE)
+    @FlowLimit
+    public SupResult<Boolean> updateOperateExam(@Valid @RequestBody ExamConfigOperateUpdateReq examConfigOperateUpdateReq){
+        boolean isUpdate = examConfigService.updateObj(examConfigOperateUpdateReq);
         return status(isUpdate);
     }
 

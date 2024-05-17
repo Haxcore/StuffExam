@@ -25,6 +25,12 @@ public class ExamConfigQueryReq implements Serializable {
     @ApiModelProperty(value = "考试名称(最大255字符)", example = "考试名称", required = true)
     private String examName;
 
+    @ApiModelProperty(value = "考试类型", example = "1")
+    private Integer examType;
+
+    @ApiModelProperty(value = "操作对象，流程图", example = "操作对象，流程图")
+    private String dtFlowId;
+
     @ApiModelProperty(value = "题型(最大1024字符)", example = "题型")
     private String questionTypes;
 

@@ -1,10 +1,12 @@
 package com.supcon.stuffexam.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.supcon.stuffexam.common.enums.ExamTypeEnum;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
 import com.supcon.stuffexam.common.utils.AuthUtil;
 import com.supcon.stuffexam.common.utils.ExamConfigRespCommonMethodUtil;
@@ -38,6 +40,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -75,10 +78,9 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     @Override
     public Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO) {
+        dropDupAnswer(examDataCreateReq);
         ExamData examData = ExamDataConvert.INSTANCE.convert(examDataCreateReq);
-        final ExamData byQuery = super.getOne(Wrappers.lambdaQuery(ExamData.class)
-            .eq(ExamData::getExamConfigId, examDataCreateReq.getExamConfigId())
-            .eq(ExamData::getTestMan, loginInfoUserDTO.getUsername()));
+        final ExamData byQuery = conditionQuery(examDataCreateReq.getExamConfigId(), loginInfoUserDTO.getUsername());
         // 计算分数
         final ExamConfig examConfig = examConfigService.getById(examDataCreateReq.getExamConfigId());
         if (examConfig == null) {
@@ -88,6 +90,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
         final BigDecimal score = calcScore(examDataCreateReq.getQuestionTestManDTOS(), algResultResponseDTO.getData(), scoreTypeNumDTOS);
         if (byQuery == null) {
+            examData.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
             examData.setScore(score);
             examData.setExamConfigId(examDataCreateReq.getExamConfigId());
             examData.setTestMan(loginInfoUserDTO.getUsername());
@@ -115,6 +118,67 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             return byQuery.getId();
         }
 
+    }
+
+    /**
+     * 根据examConfigId和username查询
+     * @return
+     */
+    private ExamData conditionQuery(Long examConfigId, String username) {
+        final List<ExamData> byQueryS = super.list(Wrappers.lambdaQuery(ExamData.class)
+            .eq(ExamData::getExamConfigId, examConfigId)
+            .eq(ExamData::getTestMan, username));
+        ExamData byQuery = null;
+        if (CollUtil.isNotEmpty(byQueryS)) {
+            byQuery = byQueryS.get(0);
+        }
+        return byQuery;
+    }
+
+    @Override
+    public Long operateSaveObj(ExamConfig examConfig, ExamData examData, LoginInfoUserDTO loginInfoUserDTO) {
+        final ExamData byQuery = conditionQuery(examData.getExamConfigId(), loginInfoUserDTO.getUsername());
+        if (byQuery == null) {
+            examData.setExamType(ExamTypeEnum.OPERATE.getType());
+            examData.setTestMan(loginInfoUserDTO.getUsername());
+            examData.setTestCount(1);
+            if (examConfig.getPassMark().compareTo(examData.getScore()) > 0) {
+                examData.setIsPass(IsPassEnum.NO.getState());
+            } else {
+                examData.setIsPass(IsPassEnum.YES.getState());
+            }
+            examDataMapper.insert(examData);
+            return examData.getId();
+        } else {
+            byQuery.setTestCount(byQuery.getTestCount() + 1);
+            if (byQuery.getScore().compareTo(examData.getScore()) < 0) {
+                byQuery.setScore(examData.getScore());
+            }
+            if (examConfig.getPassMark().compareTo(byQuery.getScore()) > 0) {
+                byQuery.setIsPass(IsPassEnum.NO.getState());
+            } else {
+                byQuery.setIsPass(IsPassEnum.YES.getState());
+            }
+            examDataMapper.updateById(byQuery);
+            return byQuery.getId();
+        }
+    }
+
+    /**
+     * 答案去重
+     * @param examDataCreateReq
+     */
+    private void dropDupAnswer(ExamDataCreateReq examDataCreateReq) {
+        final List<QuestionTestManDTO> questionTestManDTOS = new ArrayList<>();
+        for (QuestionTestManDTO questionTestManDTO : examDataCreateReq.getQuestionTestManDTOS()) {
+            final QuestionTestManDTO existQuestionTestMan = questionTestManDTOS.stream().filter(existQuestionTestManDTO -> existQuestionTestManDTO.getType().equals(questionTestManDTO.getType()) &&
+                existQuestionTestManDTO.getQuestion().equals(questionTestManDTO.getQuestion()))
+                .findFirst().orElse(null);
+            if (existQuestionTestMan == null) {
+                questionTestManDTOS.add(questionTestManDTO);
+            }
+        }
+        examDataCreateReq.setQuestionTestManDTOS(questionTestManDTOS);
     }
 
     /**
@@ -200,6 +264,9 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     @Override
     public ExamConfigRespExamDataResp pageExamAnswer(Long id, LoginInfoUserDTO loginInfoUserDTO) {
         final ExamData byId = CommonUtil.tryGetById(this, id, "考试记录不存在，请先参加考试");
+        if (!ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
+            throw new ClientException(ClientCodeMessage.userParameterError("无法查询非知识考试的试题答案"));
+        }
         if (CharSequenceUtil.isNotBlank(byId.getTestMan()) &&
             loginInfoUserDTO != null && CharSequenceUtil.isNotBlank(loginInfoUserDTO.getUsername()) &&
             !byId.getTestMan().equals(loginInfoUserDTO.getUsername())) {

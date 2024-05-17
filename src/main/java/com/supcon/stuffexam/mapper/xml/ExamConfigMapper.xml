@@ -13,7 +13,9 @@
             <result column="update_time" property="updateTime"/>
             <result column="create_by" property="createBy"/>
             <result column="update_by" property="updateBy"/>
-            <result column="exam_name" property="examName"/>
+        <result column="exam_name" property="examName"/>
+        <result column="exam_type" property="examType"/>
+        <result column="dt_flow_id" property="dtFlowId"/>
             <result column="question_types" property="questionTypes"/>
             <result column="file_list" property="fileList"/>
             <result column="pass_mark" property="passMark"/>
@@ -31,6 +33,6 @@
             update_time,
             create_by,
             update_by,
-        exam_name, question_types, file_list, pass_mark, time_limit, test_objects, test_state, alg_result, del_flag
+        exam_name, exam_type, dt_flow_id, question_types, file_list, pass_mark, time_limit, test_objects, test_state, alg_result, del_flag
     </sql>
 </mapper>

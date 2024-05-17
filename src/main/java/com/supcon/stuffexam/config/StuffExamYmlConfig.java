@@ -5,7 +5,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * yml配置
@@ -35,5 +37,36 @@ public class StuffExamYmlConfig {
 
     @Value(value = "${stuff-exam-app.is-use-test-object:false}")
     private Boolean isUseTestObject;
+
+    @Value(value = "${stuff-exam-app.DT.project-name}")
+    private String projectName;
+
+    @Value(value = "${stuff-exam-app.DT.km}")
+    private String km;
+
+    @Value(value = "${stuff-exam-app.DT.url.cloud-query-OTS-diagnose}")
+    private String cloudQueryOTSDiagnoseUrl;
+
+    @Value(value = "${stuff-exam-app.DT.url.api-pics-type}")
+    private String apiPicsTypeUrl;
+
+    @Value(value = "${stuff-exam-app.DT.pass-mask:60}")
+    private BigDecimal dtPassMask;
+
+    @Value(value = "${stuff-exam-app.DT.url.dashboard-flowchart}")
+    private String dashboardFlowchart;
+
+    @Value(value = "${stuff-exam-app.DT.url.start-exam.path}")
+    private String startExamUrl;
+
+    @Value(value = "#{${stuff-exam-app.DT.url.start-exam.cus-args}}")
+    private Map<String, Object> startExamArgsDTO;
+
+    @Value(value = "${stuff-exam-app.DT.url.admin-token}")
+    private String adminTokenUrl;
+
+    @Value(value = "${stuff-exam-app.DT.url.query-exam-result.path}")
+    private String queryExamResult;
+
 
 }

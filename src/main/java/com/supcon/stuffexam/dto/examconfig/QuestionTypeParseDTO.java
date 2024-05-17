@@ -6,7 +6,11 @@ import com.alibaba.fastjson2.JSONArray;
 import com.supcon.stuffexam.common.enums.QuestionTypeEnum;
 import com.supcon.stuffexam.entity.ExamConfig;
 import lombok.Data;
+import org.hibernate.validator.constraints.Range;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,10 +79,17 @@ public class QuestionTypeParseDTO {
 
     @Data
     public static class ScoreTypeNumDTO {
+
+        @NotNull(message = "{分数}:{}")
+        @Range(message = "{分数}:{}", min = 0)
         private BigDecimal score;
 
+        @NotBlank(message = "{题目类型}:{}")
+        @Pattern(regexp = "multiple_choice|true_false|blank_filling|subjective", message = "{题目类型}:{}")
         private String type;
 
+        @NotNull(message = "{题目数量}:{}")
+        @Range(message = "{题目数量}:{}", min = 0)
         private Integer num;
 
         /**

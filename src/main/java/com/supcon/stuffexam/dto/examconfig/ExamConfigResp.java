@@ -1,5 +1,6 @@
 package com.supcon.stuffexam.dto.examconfig;
 
+import com.supcon.stuffexam.dto.faultdata.FaultDataResp;
 import com.supcon.stuffexam.dto.file.FileDTO;
 import com.supcon.system.base.entity.BasicUserEntity;
 import io.swagger.annotations.ApiModel;
@@ -28,6 +29,12 @@ public class ExamConfigResp extends BasicUserEntity<String, Long> {
 
     @ApiModelProperty(value = "考试名称", example = "考试名称", required = true)
     private String examName;
+
+    @ApiModelProperty(value = "考试类型", example = "1")
+    private Integer examType;
+
+    @ApiModelProperty(value = "操作对象，流程图", example = "操作对象，流程图")
+    private String dtFlowId;
 
     @ApiModelProperty(value = "题型", example = "题型")
     private String questionTypes;
@@ -58,5 +65,8 @@ public class ExamConfigResp extends BasicUserEntity<String, Long> {
 
     @ApiModelProperty(value = "文件列表")
     private List<FileDTO> fileDTOList;
+
+    @ApiModelProperty(value = "故障考试信息")
+    private List<FaultDataResp> faultDataRespList;
 
 }
