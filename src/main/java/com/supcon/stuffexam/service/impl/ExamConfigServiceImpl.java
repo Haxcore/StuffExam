@@ -138,7 +138,9 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     public boolean updateObj(ExamConfigOperateUpdateReq examConfigOperateUpdateReq) {
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigOperateUpdateReq);
         final List<FaultDataUpdateReq> faultDataUpdateReqs = examConfigOperateUpdateReq.getFaultDataUpdateReqs();
-        faultDataService.updateBatchById(faultDataUpdateReqs.stream().map(FaultDataConvert.INSTANCE::convert).collect(Collectors.toSet())); // TODO 这里没有考虑重复的情况
+        if (CollUtil.isNotEmpty(faultDataUpdateReqs)) {
+            faultDataService.updateBatchById(faultDataUpdateReqs.stream().map(FaultDataConvert.INSTANCE::convert).collect(Collectors.toSet())); // TODO 这里没有考虑重复的情况
+        }
         return examConfigMapper.updateById(examConfig) > 0;
     }
 
@@ -255,6 +257,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             .eq(ExamData::getTestMan, loginInfoUserDTO.getUsername()));
         List<ExamConfigResp> examConfigs = this.queryPage(SupRequestBody.allPageData(MapUtil.builder("examType", String.valueOf(type)).build()))
             .getRecords();
+        examConfigs = examConfigs.stream().filter(examConfigResp -> ExamStateEnum.PUBLISHED.getState().equals(examConfigResp.getTestState())).collect(Collectors.toList());
         if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseTestObject())) {
             if (loginInfoDTO != null && CollUtil.isNotEmpty(loginInfoDTO.getRoles())) {
                 // 找到自己的试题

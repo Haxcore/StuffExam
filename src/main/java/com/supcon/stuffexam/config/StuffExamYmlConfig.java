@@ -62,11 +62,30 @@ public class StuffExamYmlConfig {
     @Value(value = "#{${stuff-exam-app.DT.url.start-exam.cus-args}}")
     private Map<String, Object> startExamArgsDTO;
 
-    @Value(value = "${stuff-exam-app.DT.url.admin-token}")
+    @Value(value = "${stuff-exam-app.DT.url.admin-token.path}")
     private String adminTokenUrl;
+
+    @Value(value = "${stuff-exam-app.DT.url.admin-token.default-value}")
+    private String adminTokenDefaultValue;
 
     @Value(value = "${stuff-exam-app.DT.url.query-exam-result.path}")
     private String queryExamResult;
 
+    @Value(value = "#{${stuff-exam-app.DT.url.query-exam-result.cus-args}}")
+    private Map<String, Object> queryExamResultArgsDTO;
 
+    @Value(value = "${stuff-exam-app.DT.url.publish-fault-url.path}")
+    private String publishFaultUrl;
+
+    @Value(value = "#{${stuff-exam-app.DT.url.publish-fault-url.cus-args}}")
+    private Map<String, Object> publishFaultArgsDTO;
+
+    @Value(value = "${stuff-exam-app.DT.url.config-student-station-ip-url.path}")
+    private String configStudentStationIpUrl;
+
+    @Value(value = "#{${stuff-exam-app.DT.url.config-student-station-ip-url.cus-args}}")
+    private Map<String, Object> configStudentStationIpArgsDTO;
+
+    @Value(value = "${stuff-exam-app.DT.url.query-step-detail}")
+    private String queryStepDetail;
 }

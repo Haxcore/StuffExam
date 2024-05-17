@@ -39,4 +39,15 @@ public class ScoreResponseDTO {
         return null;
     }
 
+    /**
+     * 获取answerid
+     * @return
+     */
+    public String answerId() {
+        if (CollUtil.isNotEmpty(rows) && CollUtil.isNotEmpty(rows.get(0).getCell())) {
+            return rows.get(0).getCell().get(1);
+        }
+        return null;
+    }
+
 }

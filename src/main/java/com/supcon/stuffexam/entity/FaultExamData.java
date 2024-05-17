@@ -37,6 +37,9 @@ public class FaultExamData extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "最后一次考试分数")
     private BigDecimal score;
 
+    @ApiModelProperty(value = "最后一次答题的answerid")
+    private String answerId;
+
     @ApiModelProperty(value = "是否通过，0-未通过，1-通过")
     private Integer isPass;
 

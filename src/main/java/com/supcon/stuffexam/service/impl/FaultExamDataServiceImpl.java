@@ -1,5 +1,6 @@
 package com.supcon.stuffexam.service.impl;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.http.HttpResponse;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -39,7 +40,10 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -91,6 +95,9 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
 
     @Override
     public Long saveObj(FaultDataIdExamUUIdDTO faultDataIdExamUUIdDTO, LoginInfoUserDTO loginInfoUserDTO) {
+        // 提交试卷的时候先结束考试
+        faultDataService.endExam();
+
         final List<FaultData> faultDataS = faultDataService.list();
         final FaultData existFaultData = faultDataS.stream().filter(faultData -> faultData.getId().equals(faultDataIdExamUUIdDTO.getFaultDataId()))
             .findFirst().orElse(null);
@@ -115,22 +122,19 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
             .collect(Collectors.toSet());
 
         // 获取管理员token
-        final String adminTokenUrl = stuffExamYmlConfig.getAdminTokenUrl();
-        final String adminToken = StuffExamCommonUtil.getAdminToken(adminTokenUrl);
+        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
 
-        final Map<String, Object> queryExamResultArgsDTO = new HashMap<>();
-        queryExamResultArgsDTO.put("page", 1);
-        queryExamResultArgsDTO.put("rows", 15);
-        queryExamResultArgsDTO.put("idcolumn", "eid");
-        queryExamResultArgsDTO.put("sidx", "start");
-        queryExamResultArgsDTO.put("sord", "desc");
-        queryExamResultArgsDTO.put("taskid", faultDataIdExamUUIdDTO.getFaultDataId());
-        queryExamResultArgsDTO.put("project", stuffExamYmlConfig.getProjectName());
-        queryExamResultArgsDTO.put("km", stuffExamYmlConfig.getKm());
-        queryExamResultArgsDTO.put("token", adminToken);
+        final Map<String, Object> queryExamResultArgsMap = new HashMap<>();
+        final Map<String, Object> queryExamResultArgsDTO = stuffExamYmlConfig.getQueryExamResultArgsDTO();
+        queryExamResultArgsMap.put("querycolumn", "[\"score\", \"answerid\"]");
+        queryExamResultArgsMap.put("taskid", faultDataIdExamUUIdDTO.getUuid());
+        queryExamResultArgsMap.put("project", stuffExamYmlConfig.getProjectName());
+        queryExamResultArgsMap.put("km", stuffExamYmlConfig.getKm());
+        queryExamResultArgsMap.put("token", adminToken);
+        queryExamResultArgsMap.putAll(queryExamResultArgsDTO);
 
         final String queryExamResultUrl = stuffExamYmlConfig.getQueryExamResult();
-        final HttpResponse httpResponse = StuffExamRequestUtil.json(queryExamResultUrl, queryExamResultArgsDTO);
+        final HttpResponse httpResponse = StuffExamRequestUtil.form(queryExamResultUrl, queryExamResultArgsMap);
         if (httpResponse == null || httpResponse.getStatus() != 200) {
             throw new ServerException(ServerCodeMessage.serverError("考试结果获取失败，请联系管理员"));
         }
@@ -144,6 +148,10 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         if (score == null) {
             throw new ServerException(ServerCodeMessage.serverError("考试成绩为空，请联系管理员"));
         }
+        final String answerId = scoreResponseDTO.answerId();
+        if (CharSequenceUtil.isBlank(answerId)) {
+            throw new ServerException(ServerCodeMessage.serverError("考试answerid为空，请联系管理员"));
+        }
         final BigDecimal dtPassMask = stuffExamYmlConfig.getDtPassMask();
         if (curFaultExamData == null) {
             // 新增
@@ -151,6 +159,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
             faultExamData.setFaultDataId(faultDataIdExamUUIdDTO.getFaultDataId())
                 .setTestMan(loginInfoUserDTO.getUsername())
                 .setScore(score)
+                .setAnswerId(answerId)
                 .setIsPass(dtPassMask.compareTo(score) <= 0 ? IsPassEnum.YES.getState() : IsPassEnum.NO.getState());
             faultExamDataMapper.insert(faultExamData);
 
@@ -179,6 +188,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         } else {
             // 更新
             curFaultExamData.setScore(score)
+                .setAnswerId(answerId)
                 .setIsPass(dtPassMask.compareTo(score) <= 0 ? IsPassEnum.YES.getState() : IsPassEnum.NO.getState());
             super.updateById(curFaultExamData);
 
@@ -236,6 +246,28 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
                 faultExamDataResp.setFaultDataName(faultInfoDTO.getName());
             }));
         return faultExamDataRespPage;
+    }
+
+    @Override
+    public String queryExamDetail(Long id, LoginInfoUserDTO loginInfoUserDTO) {
+        final FaultExamData faultExamData = CommonUtil.tryGetById(this, id, "考试记录不存在，请先参加考试");
+        if (!AuthUtil.hasAuth(stuffExamYmlConfig.getIsEnableAuth(), faultExamData.getTestMan(), loginInfoUserDTO)) {
+            throw new ClientException(ClientCodeMessage.userParameterError("无权限查看详细步骤"));
+        }
+        final String answerId = faultExamData.getAnswerId();
+        if (CharSequenceUtil.isBlank(answerId)) {
+            throw new ServerException(ServerCodeMessage.serverError("考试记录的answerid为空，请联系管理员"));
+        }
+        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
+        final Map<String, Object> args = new HashMap<>();
+        args.put("answerid", answerId);
+        args.put("token", adminToken);
+        final HttpResponse httpResponse = StuffExamRequestUtil.form(stuffExamYmlConfig.getQueryStepDetail(), args);
+        if (httpResponse == null || httpResponse.getStatus() != 200) {
+            throw new ServerException(ServerCodeMessage.serverError("获取操作详细步骤失败，请联系管理员"));
+        }
+        return httpResponse.body();
+
     }
 
 }

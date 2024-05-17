@@ -3,6 +3,7 @@ package com.supcon.stuffexam.controller;
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import com.supcon.stuffexam.dto.dt.ApiPicsTypeInfoDTO;
 import com.supcon.stuffexam.dto.dt.FaultInfoDTO;
+import com.supcon.stuffexam.dto.faultexamdata.FaultExamDataToDoResp;
 import com.supcon.stuffexam.service.IFaultDataService;
 import com.supcon.system.base.entity.basic.BasicController;
 import com.supcon.systembase.logapi.annotation.SysServiceLog;
@@ -102,6 +103,20 @@ public class FaultDataController extends BasicController {
 //    }
 
     /**
+     * <p>Title:查询待考试故障列表</p>
+     *
+     * @author qyf
+     * @date 2024-05-11
+     */
+    @GetMapping("pageToDoExam/{examConfigId}")
+    @ApiOperation("查询待考试故障列表")
+    @ApiOperationSupport(order = 1, author = "qyf")
+    @SysServiceLog(moduleName = "考试配置表-查询待考试故障列表", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
+    public SupResult<List<FaultExamDataToDoResp>> pageToDoExam(@PathVariable("examConfigId") Long examConfigId) throws Exception{
+        return data(faultDataService.pageToDoExam(examConfigId, BasicController.getUser(), BasicController.getLoginInfo()));
+    }
+
+    /**
      * <p>Title:删除(默认物理删除)</p>
      *
      * @param body 请求体(传入ID集合)
@@ -186,4 +201,20 @@ public class FaultDataController extends BasicController {
     public SupResult<String> startExam(@PathVariable("id") Long id){
         return data(faultDataService.startExam(id));
     }
+
+    /**
+     * <p>Title:查询故障提示</p>
+     * <p>Description:</p>
+     *
+     * @author qyf
+     * @date 2024-05-15
+     */
+    @GetMapping("queryHint/{id}")
+    @ApiOperation("查询故障提示")
+    @ApiOperationSupport(order = 3, author = "qyf")
+    @SysServiceLog(moduleName = "故障表-查询故障提示", operateType = OperateTypeEnum.LOG_TYPE_LOOK)
+    public SupResult<String> queryHint(@PathVariable("id") Long id){
+        return data(faultDataService.queryHint(id));
+    }
+
 }

@@ -68,4 +68,10 @@ public interface IFaultExamDataService extends IBasicService<FaultExamData> {
      */
     Page<FaultExamDataResp> queryPage(SupRequestBody<Map<String, String>> body, LoginInfoUserDTO loginInfoUserDTO) throws Exception;
 
+    /**
+     * 查看详细步骤
+     * @param id
+     */
+    String queryExamDetail(Long id, LoginInfoUserDTO loginInfoUserDTO);
+
 }

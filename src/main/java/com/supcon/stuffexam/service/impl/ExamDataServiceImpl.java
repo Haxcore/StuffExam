@@ -267,9 +267,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         if (!ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
             throw new ClientException(ClientCodeMessage.userParameterError("无法查询非知识考试的试题答案"));
         }
-        if (CharSequenceUtil.isNotBlank(byId.getTestMan()) &&
-            loginInfoUserDTO != null && CharSequenceUtil.isNotBlank(loginInfoUserDTO.getUsername()) &&
-            !byId.getTestMan().equals(loginInfoUserDTO.getUsername())) {
+        if (!AuthUtil.hasAuth(stuffExamYmlConfig.getIsEnableAuth(), byId.getTestMan(), loginInfoUserDTO)) {
             // 需要过滤自己的，如果不是自己的直接报错
             throw new ClientException(ClientCodeMessage.userParameterError("无法查看其他考生的相关内容"));
         }

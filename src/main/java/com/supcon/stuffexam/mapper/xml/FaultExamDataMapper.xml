@@ -15,7 +15,8 @@
             <result column="update_by" property="updateBy"/>
             <result column="test_man" property="testMan"/>
             <result column="fault_data_id" property="faultDataId"/>
-            <result column="score" property="score"/>
+        <result column="score" property="score"/>
+        <result column="answer_id" property="answerId"/>
             <result column="is_pass" property="isPass"/>
     </resultMap>
 
@@ -26,6 +27,6 @@
             update_time,
             create_by,
             update_by,
-        test_man, fault_data_id, score, is_pass
+        test_man, fault_data_id, score, answer_id, is_pass
     </sql>
 </mapper>

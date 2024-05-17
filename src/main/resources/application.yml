@@ -6,36 +6,3 @@
 #      max-file-size: 200MB
 #      max-request-size: 200MB
 
-stuff-exam-app:
-  # 算法部门
-  alg:
-    url:
-      # 上传文件url
-      upload-files: http://10.16.11.25:8098/api/exam/upload_files
-      # 请求算法数据url
-      get-exam-paper: http://10.16.11.25:8098/api/exam/get_exam_paper
-  # 数字孪生部门
-  DT:
-    # 工程名
-    project-name: ylhxbh
-    # 科目名
-    km: 变换开车
-    url:
-      # 通过工程名获取该工程下的所有故障
-      cloud-query-OTS-diagnose: http://10.30.70.153:1920/TranServer/cloudQueryOTSDiagnose
-      # 查询所有流程图列表
-      api-pics-type: http://10.30.71.155:8800/api/pics/type?id=1
-      # 流程图展示软链接
-      dashboard-flowchart: http://10.30.71.155:8800/hmi/view/index.html#/dashboard?flowchartId={}
-      # 开始考试接口
-      start-exam:
-        path: http://10.30.70.96:8087/mainFrame/trainWeb/Course/publishOTSExam
-        cus-args: '{"eid": "4028368f814c221901815aabbb24006d", "eip": "10.30.70.96", "taskid": "2c9f89048f801c46018f80294a1e0008", "examno":"开车0516", "scene":"开车0516", "localOTSIp":"10.30.70.96", "serverIp": "172.31.9.132", "host": "localClient", "canLoadSnapshot": "0","canChangeKM": "1","type": "openClient","remindertime":"0","userCode":"4028368f814c221901815aabbb24006d","reviewShow":"0","canReplay":"1","studentName":"tx","state":"1"}'
-      # 下发故障接口
-
-      # 查询成绩接口
-      query-exam-result:
-        path: http://10.30.70.153:1920/trainWeb/Course/queryOTSTrainScoreDetail
-#        cus-args: '{"page": 1, "rows": "15", "idColumn": "eid", "sidx": "start", "sord": "desc"}'
-      # 查询管理员token
-      admin-token: http://10.10.77.201:8080/mainFrame/Organize/getUserInfoByKey?usekey=SupOTSAdmin

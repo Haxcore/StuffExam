@@ -5,8 +5,11 @@ import com.supcon.stuffexam.dto.dt.FaultInfoDTO;
 import com.supcon.stuffexam.dto.faultdata.FaultDataCreateReq;
 import com.supcon.stuffexam.dto.faultdata.FaultDataResp;
 import com.supcon.stuffexam.dto.faultdata.FaultDataUpdateReq;
+import com.supcon.stuffexam.dto.faultexamdata.FaultExamDataToDoResp;
 import com.supcon.stuffexam.entity.FaultData;
 import com.supcon.system.base.entity.basic.IBasicService;
+import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
+import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 
 import java.util.List;
 
@@ -39,6 +42,12 @@ public interface IFaultDataService extends IBasicService<FaultData> {
      * @date 2024-05-15
      */
     Boolean saveObjs(Long examConfigId, List<FaultDataCreateReq> faultDataCreateReqS);
+
+    /**
+     * 结束考试
+     * 目前通过开始考试接口暂替
+     */
+    void endExam();
 
     /**
      * 更新
@@ -95,9 +104,18 @@ public interface IFaultDataService extends IBasicService<FaultData> {
     String startExam(Long id);
 
     /**
-     * 提交试卷
+     * 查询故障提示
+     * @param id
      * @return
      */
-    String endExam(String hashId);
+    String queryHint(Long id);
+
+    /**
+     * 查询待考试故障列表
+     * @param examConfigId
+     * @param loginInfoUserDTO
+     * @return
+     */
+    List<FaultExamDataToDoResp> pageToDoExam(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO, LoginInfoDTO loginInfoDTO);
 
 }

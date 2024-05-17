@@ -30,7 +30,10 @@ public class StuffExamCommonUtil {
      * 获取管理员token
      * @return
      */
-    public static String getAdminToken(String url) {
+    public static String getAdminToken(String url, String defaultValue) {
+        if (CharSequenceUtil.isNotBlank(defaultValue)) {
+            return defaultValue;
+        }
         final HttpResponse adminTokenResponse = StuffExamRequestUtil.json(url);
         if (adminTokenResponse == null || adminTokenResponse.getStatus() != 200) {
             throw new ServerException(ServerCodeMessage.serverError("获取管理员token失败，请联系管理员"));

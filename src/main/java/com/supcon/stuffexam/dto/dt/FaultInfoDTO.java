@@ -33,7 +33,7 @@ public class FaultInfoDTO implements Serializable {
 
     @JsonAlias(value = {"Type", "type"})
     @NotNull(message = "{故障类型}:{}")
-    private Integer type;
+    private String type;
 
     @JsonIgnore
     public static FaultInfoDTO toFaultInfoDTO(String str) {

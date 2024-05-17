@@ -1,22 +1,11 @@
 package com.supcon.stuffexam.dto.faultexamdata;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
-import com.supcon.system.base.entity.BasicUserEntity;
-import java.io.Serializable;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.experimental.Accessors;
 
-import org.hibernate.validator.constraints.Length;
-
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
+import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * <p>
@@ -41,6 +30,9 @@ public class FaultExamDataQueryReq implements Serializable {
 
     @ApiModelProperty(value = "最后一次考试分数")
     private BigDecimal score;
+
+    @ApiModelProperty(value = "最后一次答题的answerid")
+    private String answerId;
 
     @ApiModelProperty(value = "是否通过，0-未通过，1-通过")
     private Integer isPass;

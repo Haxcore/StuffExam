@@ -99,7 +99,7 @@ public class ExamConfigController extends BasicController {
     @GetMapping("pageToDoExam/{type}")
     @ApiOperation("查询该考生未通过考试科目")
     @ApiOperationSupport(order = 1, author = "qyf")
-    @SysServiceLog(moduleName = "考试配置表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
+    @SysServiceLog(moduleName = "考试配置表-查询该考生未通过考试科目", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
     public SupResult<List<ExamConfigRespExamDataResp>> pageToDoExam(@PathVariable("type") Integer type) throws Exception{
         return data(examConfigService.pageToDoExam(type, BasicController.getUser(), BasicController.getLoginInfo()));
     }

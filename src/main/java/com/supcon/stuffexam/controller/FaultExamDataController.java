@@ -14,10 +14,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import java.util.Map;
@@ -86,6 +83,21 @@ public class FaultExamDataController extends BasicController {
     public SupResult<Long> add(@Valid @RequestBody SupRequestBody<FaultDataIdExamUUIdDTO> body){
         Long id = faultExamDataService.saveObj(body.getData(), BasicController.getUser());
         return data(id);
+    }
+
+    /**
+     * <p>Title:查看详细步骤</p>
+     * <p>Description:</p>
+     *
+     * @author qyf
+     * @date 2024-05-15
+     */
+    @GetMapping("queryExamDetail/{id}")
+    @ApiOperation("查看详细步骤")
+    @ApiOperationSupport(order = 3, author = "qyf")
+    @SysServiceLog(moduleName = "故障用户测验数据表-查看详细步骤", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    public SupResult<String> queryExamDetail(@PathVariable("id") Long id){
+        return data(faultExamDataService.queryExamDetail(id, BasicController.getUser()));
     }
 
 //    /**
