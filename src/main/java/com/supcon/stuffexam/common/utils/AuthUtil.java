@@ -1,5 +1,6 @@
 package com.supcon.stuffexam.common.utils;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import com.supcon.stuffexam.common.enums.AdminTypeEnum;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 
@@ -18,5 +19,24 @@ public class AuthUtil {
         return Boolean.TRUE.equals(isEnableAuth) &&
             userDTO != null && userDTO.getType() != null &&
             !AdminTypeEnum.ROOT.getCode().equals(userDTO.getType());
+    }
+
+
+    /**
+     * 是否有权限查看
+     * @param testMan
+     * @param loginInfoUserDTO
+     * @return
+     */
+    public static boolean hasAuth(Boolean isEnableAuth, String testMan, LoginInfoUserDTO loginInfoUserDTO) {
+        if (!authCheck(loginInfoUserDTO, isEnableAuth)) {
+            return true;
+        }
+        if (CharSequenceUtil.isNotBlank(testMan) &&
+            loginInfoUserDTO != null && CharSequenceUtil.isNotBlank(loginInfoUserDTO.getUsername()) &&
+            !testMan.equals(loginInfoUserDTO.getUsername())) {
+            return false;
+        }
+        return true;
     }
 }

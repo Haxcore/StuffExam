@@ -4,6 +4,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
+import org.hibernate.validator.constraints.Range;
 
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
@@ -27,6 +28,14 @@ public class ExamDataUpdateReq implements Serializable {
     @NotNull(message = "{数据ID}：{}")
     @ApiModelProperty(value = "数据ID", example = "0", required = true)
     private Long id;
+
+    @ApiModelProperty(value = "考试类型", example = "1")
+    @Range(message = "{考试类型}:{}", min = 1, max = 2)
+    private Integer examType;
+
+    @ApiModelProperty(value = "故障名", example = "故障名")
+    @Length(max = 255, message = "{故障名}：{}")
+    private String faultName;
 
     @ApiModelProperty(value = "考试人(最大255字符)", example = "考试人")
     @Length(max = 255, message = "{考试人}：{}")

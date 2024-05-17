@@ -1,20 +1,20 @@
 package com.supcon.stuffexam.dto.examconfig;
 
-import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
-import com.supcon.stuffexam.entity.ExamConfig;
+import com.supcon.stuffexam.common.utils.stuffexamvalidateutil.ExamConfigValidateUtil;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
 import org.hibernate.validator.constraints.Range;
 
+import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.math.BigDecimal;
 
 /**
  * <p>
- * 考试配置表
+ * 考试配置表 知识考试
  * </p>
  *
  * @author qyf
@@ -34,6 +34,10 @@ public class ExamConfigUpdateReq implements Serializable {
     @ApiModelProperty(value = "考试名称(最大255字符)", example = "考试名称")
     @Length(max = 255, message = "{考试名称}：{}")
     private String examName;
+
+    @ApiModelProperty(value = "操作对象，流程图", example = "操作对象，流程图")
+    @Length(max = 1024, message = "{操作对象，流程图}：{}")
+    private String dtFlowId;
 
     @ApiModelProperty(value = "题型(最大1024字符)", example = "题型")
     @Length(max = 1024, message = "{题型(最大1024字符)}：{}")
@@ -55,12 +59,9 @@ public class ExamConfigUpdateReq implements Serializable {
     @NotNull(message = "{是否需要更新上传文件}: {}")
     private Boolean isUpdateFiles;
 
-    /**
-     * 转ExamConfig
-     * @return
-     */
-    public ExamConfig toExamConfig() {
-        return ExamConfigConvert.INSTANCE.convert(this);
+    @AssertTrue(message = "{questionTypes格式不合法}")
+    public boolean isQuestionTypesValid() {
+        return ExamConfigValidateUtil.isQuestionTypesValid(questionTypes);
     }
 
 }

@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.experimental.Accessors;
 
 import java.math.BigDecimal;
 
@@ -22,9 +23,16 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = true)
 @TableName("exam_data")
 @ApiModel(value = "考试数据表-数据库基础实体", description = "考试数据表")
+@Accessors(chain = true)
 public class ExamData extends BasicUserEntity<String, Long> {
 
     private static final long serialVersionUID = 1L;
+
+    @ApiModelProperty(value = "考试类型", example = "1")
+    private Integer examType;
+
+    @ApiModelProperty(value = "故障名", example = "故障名")
+    private String faultName;
 
     @ApiModelProperty(value = "考试人", example = "考试人", required = true)
     private String testMan;
