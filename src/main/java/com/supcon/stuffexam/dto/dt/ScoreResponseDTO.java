@@ -2,6 +2,7 @@ package com.supcon.stuffexam.dto.dt;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.TypeReference;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
 import lombok.Data;
@@ -15,11 +16,12 @@ import java.util.List;
 @Data
 public class ScoreResponseDTO {
 
-    private List<Row> rows;
+    private List<Row> data;
 
     @Data
     public static class Row {
-        private List<String> cell;
+        private String id;
+        private String score;
     }
 
     public static ScoreResponseDTO toScoreResponseDTO(String str) {
@@ -32,8 +34,8 @@ public class ScoreResponseDTO {
      * @return
      */
     public BigDecimal score() {
-        if (CollUtil.isNotEmpty(rows) && CollUtil.isNotEmpty(rows.get(0).getCell())) {
-            final String score = rows.get(0).getCell().get(0);
+        if (CollUtil.isNotEmpty(data) && CharSequenceUtil.isNotBlank(data.get(0).getScore())) {
+            final String score = data.get(0).getScore();
             return CommonUtil.toBigDecimal(score);
         }
         return null;
@@ -44,8 +46,8 @@ public class ScoreResponseDTO {
      * @return
      */
     public String answerId() {
-        if (CollUtil.isNotEmpty(rows) && CollUtil.isNotEmpty(rows.get(0).getCell())) {
-            return rows.get(0).getCell().get(1);
+        if (CollUtil.isNotEmpty(data) && CharSequenceUtil.isNotBlank(data.get(0).getId())) {
+            return data.get(0).getId();
         }
         return null;
     }

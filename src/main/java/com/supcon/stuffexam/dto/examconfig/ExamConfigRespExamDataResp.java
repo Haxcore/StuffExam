@@ -71,9 +71,6 @@ public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "考试数据id", example = "1")
     private Long examDataId;
 
-    @ApiModelProperty(value = "故障名", example = "故障名")
-    private String faultName;
-
     @ApiModelProperty(value = "考试人", example = "考试人", required = true)
     private String testMan;
 
@@ -102,7 +99,6 @@ public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
         final ExamConfigRespExamDataResp examConfigRespExamDataResp = ExamConfigConvert.INSTANCE.convertExamConfigExamDataResp(examConfigResp);
         if (examData != null) {
             examConfigRespExamDataResp.setExamDataId(examData.getId())
-                .setFaultName(examData.getFaultName())
                 .setTestMan(examData.getTestMan())
                 .setExamConfigId(examData.getExamConfigId())
                 .setTestCount(examData.getTestCount())

@@ -46,6 +46,12 @@ public interface IExamDataService extends IBasicService<ExamData> {
     Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO);
 
     /**
+     * 操作型考试计算总分
+     * @return
+     */
+    Long calcOperateTotal(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO);
+
+    /**
      * 用于操作型考试保存
      *
      * @return 对象ID

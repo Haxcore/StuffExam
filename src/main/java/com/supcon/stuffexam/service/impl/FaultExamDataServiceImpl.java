@@ -6,8 +6,6 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
 import com.supcon.stuffexam.common.utils.AuthUtil;
-import com.supcon.stuffexam.common.utils.StuffExamCalcUtil;
-import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
 import com.supcon.stuffexam.common.utils.StuffExamRequestUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.convert.faultexamdata.FaultExamDataConvert;
@@ -16,16 +14,11 @@ import com.supcon.stuffexam.dto.dt.ScoreResponseDTO;
 import com.supcon.stuffexam.dto.faultexamdata.FaultDataIdExamUUIdDTO;
 import com.supcon.stuffexam.dto.faultexamdata.FaultExamDataResp;
 import com.supcon.stuffexam.dto.faultexamdata.FaultExamDataUpdateReq;
-import com.supcon.stuffexam.entity.ExamConfig;
-import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.stuffexam.entity.FaultData;
 import com.supcon.stuffexam.entity.FaultExamData;
 import com.supcon.stuffexam.mapper.FaultExamDataMapper;
-import com.supcon.stuffexam.service.IExamConfigService;
-import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.stuffexam.service.IFaultDataService;
 import com.supcon.stuffexam.service.IFaultExamDataService;
-import com.supcon.system.base.entity.AutoIdEntity;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
@@ -43,8 +36,6 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -65,22 +56,6 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
 
     private IFaultDataService faultDataService;
 
-    private IExamDataService examDataService;
-
-    private IExamConfigService examConfigService;
-
-    @Lazy
-    @Autowired
-    public void setExamConfigService(IExamConfigService examConfigService) {
-        this.examConfigService = examConfigService;
-    }
-
-    @Lazy
-    @Autowired
-    public void setExamDataService(IExamDataService examDataService) {
-        this.examDataService = examDataService;
-    }
-
     @Lazy
     @Autowired
     public void setFaultDataService(IFaultDataService faultDataService) {
@@ -93,23 +68,141 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         return FaultExamDataConvert.INSTANCE.convert(faultExamData);
     }
 
+//    @Override // 计算总分
+//    public Long saveObj(FaultDataIdExamUUIdDTO faultDataIdExamUUIdDTO, LoginInfoUserDTO loginInfoUserDTO) {
+//        // 提交试卷的时候先结束考试
+//        faultDataService.endExam();
+//
+//        final List<FaultData> faultDataS = faultDataService.list();
+//        final FaultData existFaultData = faultDataS.stream().filter(faultData -> faultData.getId().equals(faultDataIdExamUUIdDTO.getFaultDataId()))
+//            .findFirst().orElse(null);
+//        if (existFaultData == null) {
+//            throw new ClientException(ClientCodeMessage.userParameterError("该故障信息不存在"));
+//        }
+//        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, existFaultData.getExamConfigId(), "该考试配置不存在");
+//        // 筛选这个考试的所有故障配置的id
+//        final Set<Long> faultDataIdSet = faultDataS.stream()
+//            .filter(faultData -> faultData.getExamConfigId().equals(examConfig.getId()))
+//            .map(AutoIdEntity::getId)
+//            .collect(Collectors.toSet());
+//
+//        // 查询该考生所有的考试记录
+//        List<FaultExamData> faultExamDataS = super.list(Wrappers.lambdaQuery(FaultExamData.class)
+//            .eq(FaultExamData::getTestMan, loginInfoUserDTO.getUsername()));
+//        FaultExamData curFaultExamData = faultExamDataS.stream()
+//            .filter(faultExamData -> faultExamData.getFaultDataId().equals(existFaultData.getId())).findFirst().orElse(null);
+//
+//        // 查找这个考试配置下的所有其他的故障考试记录，用于更新考试记录的总分数
+//        final Set<FaultExamData> otherFaultExamDataS = faultExamDataS.stream().filter(faultExamData -> faultDataIdSet.contains(faultExamData.getFaultDataId()))
+//            .collect(Collectors.toSet());
+//
+//        // 获取管理员token
+//        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
+//
+//        final Map<String, Object> queryExamResultArgsMap = new HashMap<>();
+//        final Map<String, Object> queryExamResultArgsDTO = stuffExamYmlConfig.getQueryExamResultArgsDTO();
+//        queryExamResultArgsMap.put("querycolumn", "[\"score\", \"answerid\"]");
+//        queryExamResultArgsMap.put("taskid", faultDataIdExamUUIdDTO.getUuid());
+//        queryExamResultArgsMap.put("project", stuffExamYmlConfig.getProjectName());
+//        queryExamResultArgsMap.put("km", stuffExamYmlConfig.getKm());
+//        queryExamResultArgsMap.put("token", adminToken);
+//        queryExamResultArgsMap.putAll(queryExamResultArgsDTO);
+//
+//        final String queryExamResultUrl = stuffExamYmlConfig.getQueryExamResult();
+//        final HttpResponse httpResponse = StuffExamRequestUtil.form(queryExamResultUrl, queryExamResultArgsMap);
+//        if (httpResponse == null || httpResponse.getStatus() != 200) {
+//            throw new ServerException(ServerCodeMessage.serverError("考试结果获取失败，请联系管理员"));
+//        }
+//        final ScoreResponseDTO scoreResponseDTO;
+//        try {
+//            scoreResponseDTO = ScoreResponseDTO.toScoreResponseDTO(httpResponse.body());
+//        } catch (Exception e) {
+//            throw new ServerException(ServerCodeMessage.serverError("考试结果解析失败，请联系管理员"));
+//        }
+//        final BigDecimal score = scoreResponseDTO.score();
+//        if (score == null) {
+//            throw new ServerException(ServerCodeMessage.serverError("考试成绩为空，请联系管理员"));
+//        }
+//        final String answerId = scoreResponseDTO.answerId();
+//        if (CharSequenceUtil.isBlank(answerId)) {
+//            throw new ServerException(ServerCodeMessage.serverError("考试answerid为空，请联系管理员"));
+//        }
+//        final BigDecimal dtPassMask = stuffExamYmlConfig.getDtPassMask();
+//        if (curFaultExamData == null) {
+//            // 新增
+//            final FaultExamData faultExamData = new FaultExamData();
+//            faultExamData.setFaultDataId(faultDataIdExamUUIdDTO.getFaultDataId())
+//                .setTestMan(loginInfoUserDTO.getUsername())
+//                .setScore(score)
+//                .setAnswerId(answerId)
+//                .setIsPass(dtPassMask.compareTo(score) <= 0 ? IsPassEnum.YES.getState() : IsPassEnum.NO.getState());
+//            faultExamDataMapper.insert(faultExamData);
+//
+//            // 更新ExamData表
+//            final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(existFaultData.getFaultInfo());
+//            final BigDecimal scoreWeight = existFaultData.getScoreWeight();
+//
+//            // 计算其他故障考试的总分
+//            BigDecimal total = BigDecimal.ZERO;
+//            for (FaultExamData otherFaultExamData : otherFaultExamDataS) {
+//                final FaultData faultDataById = faultDataS.stream().filter(faultData -> faultData.getId().equals(otherFaultExamData.getFaultDataId()))
+//                    .findFirst().orElse(null);
+//                if (faultDataById != null) {
+//                    total = total.add(StuffExamCalcUtil.divide100(faultDataById.getScoreWeight()).multiply(otherFaultExamData.getScore()));
+//                }
+//            }
+//            total = total.add(StuffExamCalcUtil.divide100(scoreWeight).multiply(score));
+//
+//            // 获取
+//            final ExamData examData = new ExamData();
+//            examData.setExamConfigId(existFaultData.getExamConfigId())
+//                .setFaultName(faultInfoDTO.getName())
+//                .setScore(total);
+//            examDataService.operateSaveObj(examConfig, examData, loginInfoUserDTO);
+//            return faultExamData.getId();
+//        } else {
+//            // 更新
+//            curFaultExamData.setScore(score)
+//                .setAnswerId(answerId)
+//                .setIsPass(dtPassMask.compareTo(score) <= 0 ? IsPassEnum.YES.getState() : IsPassEnum.NO.getState());
+//            super.updateById(curFaultExamData);
+//
+//            // 更新ExamData表
+//            final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(existFaultData.getFaultInfo());
+//            final BigDecimal scoreWeight = existFaultData.getScoreWeight();
+//
+//            // 计算其他故障考试的总分
+//            BigDecimal total = BigDecimal.ZERO;
+//            for (FaultExamData otherFaultExamData : otherFaultExamDataS) {
+//                if (otherFaultExamData.getId().equals(curFaultExamData.getId())) {
+//                    // 由于是更新，所以要排除自己
+//                    continue;
+//                }
+//                final FaultData faultDataById = faultDataS.stream().filter(faultData -> faultData.getId().equals(otherFaultExamData.getFaultDataId()))
+//                    .findFirst().orElse(null);
+//                if (faultDataById != null) {
+//                    total = total.add(StuffExamCalcUtil.divide100(faultDataById.getScoreWeight()).multiply(otherFaultExamData.getScore()));
+//                }
+//            }
+//            total = total.add(StuffExamCalcUtil.divide100(scoreWeight).multiply(score));
+//
+//            // 获取
+//            final ExamData examData = new ExamData();
+//            examData.setExamConfigId(existFaultData.getExamConfigId())
+//                .setFaultName(faultInfoDTO.getName())
+//                .setScore(total);
+//            examDataService.operateSaveObj(examConfig, examData, loginInfoUserDTO);
+//
+//            return curFaultExamData.getId();
+//        }
+//    }
+
     @Override
     public Long saveObj(FaultDataIdExamUUIdDTO faultDataIdExamUUIdDTO, LoginInfoUserDTO loginInfoUserDTO) {
         // 提交试卷的时候先结束考试
-        faultDataService.endExam();
+        faultDataService.endExam(faultDataIdExamUUIdDTO.getUuid());
 
-        final List<FaultData> faultDataS = faultDataService.list();
-        final FaultData existFaultData = faultDataS.stream().filter(faultData -> faultData.getId().equals(faultDataIdExamUUIdDTO.getFaultDataId()))
-            .findFirst().orElse(null);
-        if (existFaultData == null) {
-            throw new ClientException(ClientCodeMessage.userParameterError("该故障信息不存在"));
-        }
-        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, existFaultData.getExamConfigId(), "该考试配置不存在");
-        // 筛选这个考试的所有故障配置的id
-        final Set<Long> faultDataIdSet = faultDataS.stream()
-            .filter(faultData -> faultData.getExamConfigId().equals(examConfig.getId()))
-            .map(AutoIdEntity::getId)
-            .collect(Collectors.toSet());
+        final FaultData existFaultData = CommonUtil.tryGetById(faultDataService, faultDataIdExamUUIdDTO.getFaultDataId(), "该故障信息不存在");
 
         // 查询该考生所有的考试记录
         List<FaultExamData> faultExamDataS = super.list(Wrappers.lambdaQuery(FaultExamData.class)
@@ -117,24 +210,15 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         FaultExamData curFaultExamData = faultExamDataS.stream()
             .filter(faultExamData -> faultExamData.getFaultDataId().equals(existFaultData.getId())).findFirst().orElse(null);
 
-        // 查找这个考试配置下的所有其他的故障考试记录，用于更新考试记录的总分数
-        final Set<FaultExamData> otherFaultExamDataS = faultExamDataS.stream().filter(faultExamData -> faultDataIdSet.contains(faultExamData.getFaultDataId()))
-            .collect(Collectors.toSet());
-
         // 获取管理员token
-        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
+//        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
 
-        final Map<String, Object> queryExamResultArgsMap = new HashMap<>();
-        final Map<String, Object> queryExamResultArgsDTO = stuffExamYmlConfig.getQueryExamResultArgsDTO();
-        queryExamResultArgsMap.put("querycolumn", "[\"score\", \"answerid\"]");
-        queryExamResultArgsMap.put("taskid", faultDataIdExamUUIdDTO.getUuid());
-        queryExamResultArgsMap.put("project", stuffExamYmlConfig.getProjectName());
-        queryExamResultArgsMap.put("km", stuffExamYmlConfig.getKm());
-        queryExamResultArgsMap.put("token", adminToken);
-        queryExamResultArgsMap.putAll(queryExamResultArgsDTO);
-
+        final Map<String, Object> finalArgs = new HashMap<>();
+        final String paramStr = "{'employeeids':'','filters':[{'km':['{}'],'project':'{}'}],'page':0,'sord':'desc','rows':2147483647,'taskid':'{}','sidx':'start'}";
+        final String formatArgsStr = CharSequenceUtil.format(paramStr, stuffExamYmlConfig.getKm(), stuffExamYmlConfig.getProjectName(), faultDataIdExamUUIdDTO.getUuid());
+        finalArgs.put("param", formatArgsStr);
         final String queryExamResultUrl = stuffExamYmlConfig.getQueryExamResult();
-        final HttpResponse httpResponse = StuffExamRequestUtil.form(queryExamResultUrl, queryExamResultArgsMap);
+        final HttpResponse httpResponse = StuffExamRequestUtil.json(queryExamResultUrl, finalArgs);
         if (httpResponse == null || httpResponse.getStatus() != 200) {
             throw new ServerException(ServerCodeMessage.serverError("考试结果获取失败，请联系管理员"));
         }
@@ -163,27 +247,6 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
                 .setIsPass(dtPassMask.compareTo(score) <= 0 ? IsPassEnum.YES.getState() : IsPassEnum.NO.getState());
             faultExamDataMapper.insert(faultExamData);
 
-            // 更新ExamData表
-            final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(existFaultData.getFaultInfo());
-            final BigDecimal scoreWeight = existFaultData.getScoreWeight();
-
-            // 计算其他故障考试的总分
-            BigDecimal total = BigDecimal.ZERO;
-            for (FaultExamData otherFaultExamData : otherFaultExamDataS) {
-                final FaultData faultDataById = faultDataS.stream().filter(faultData -> faultData.getId().equals(otherFaultExamData.getFaultDataId()))
-                    .findFirst().orElse(null);
-                if (faultDataById != null) {
-                    total = total.add(StuffExamCalcUtil.divide100(faultDataById.getScoreWeight()).multiply(otherFaultExamData.getScore()));
-                }
-            }
-            total = total.add(StuffExamCalcUtil.divide100(scoreWeight).multiply(score));
-
-            // 获取
-            final ExamData examData = new ExamData();
-            examData.setExamConfigId(existFaultData.getExamConfigId())
-                .setFaultName(faultInfoDTO.getName())
-                .setScore(total);
-            examDataService.operateSaveObj(examConfig, examData, loginInfoUserDTO);
             return faultExamData.getId();
         } else {
             // 更新
@@ -191,32 +254,6 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
                 .setAnswerId(answerId)
                 .setIsPass(dtPassMask.compareTo(score) <= 0 ? IsPassEnum.YES.getState() : IsPassEnum.NO.getState());
             super.updateById(curFaultExamData);
-
-            // 更新ExamData表
-            final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(existFaultData.getFaultInfo());
-            final BigDecimal scoreWeight = existFaultData.getScoreWeight();
-
-            // 计算其他故障考试的总分
-            BigDecimal total = BigDecimal.ZERO;
-            for (FaultExamData otherFaultExamData : otherFaultExamDataS) {
-                if (otherFaultExamData.getId().equals(curFaultExamData.getId())) {
-                    // 由于是更新，所以要排除自己
-                    continue;
-                }
-                final FaultData faultDataById = faultDataS.stream().filter(faultData -> faultData.getId().equals(otherFaultExamData.getFaultDataId()))
-                    .findFirst().orElse(null);
-                if (faultDataById != null) {
-                    total = total.add(StuffExamCalcUtil.divide100(faultDataById.getScoreWeight()).multiply(otherFaultExamData.getScore()));
-                }
-            }
-            total = total.add(StuffExamCalcUtil.divide100(scoreWeight).multiply(score));
-
-            // 获取
-            final ExamData examData = new ExamData();
-            examData.setExamConfigId(existFaultData.getExamConfigId())
-                .setFaultName(faultInfoDTO.getName())
-                .setScore(total);
-            examDataService.operateSaveObj(examConfig, examData, loginInfoUserDTO);
 
             return curFaultExamData.getId();
         }
@@ -236,9 +273,9 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
     @Override
     public Page<FaultExamDataResp> queryPage(SupRequestBody<Map<String, String>> body, LoginInfoUserDTO loginInfoUserDTO) throws Exception {
         final List<FaultData> faultDataS = faultDataService.list();
-        if (AuthUtil.authCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
-            body.getData().put("testMan", loginInfoUserDTO.getUsername());
-        }
+//        if (AuthUtil.authCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
+        body.getData().put("testMan", loginInfoUserDTO.getUsername());
+//        }
         final Page<FaultExamDataResp> faultExamDataRespPage = (Page<FaultExamDataResp>) super.pageAutoQuery(body).convert(FaultExamDataConvert.INSTANCE::convert);
         faultExamDataRespPage.getRecords().forEach(faultExamDataResp -> faultDataS.stream().filter(faultData -> faultData.getId().equals(faultExamDataResp.getFaultDataId()))
             .findFirst().ifPresent(faultData -> {
@@ -258,11 +295,11 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         if (CharSequenceUtil.isBlank(answerId)) {
             throw new ServerException(ServerCodeMessage.serverError("考试记录的answerid为空，请联系管理员"));
         }
-        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
+//        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
         final Map<String, Object> args = new HashMap<>();
-        args.put("answerid", answerId);
-        args.put("token", adminToken);
-        final HttpResponse httpResponse = StuffExamRequestUtil.form(stuffExamYmlConfig.getQueryStepDetail(), args);
+        final String answerIdStr = CharSequenceUtil.format("{'examids':['{}']}", answerId);
+        args.put("param", answerIdStr);
+        final HttpResponse httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryStepDetail(), args);
         if (httpResponse == null || httpResponse.getStatus() != 200) {
             throw new ServerException(ServerCodeMessage.serverError("获取操作详细步骤失败，请联系管理员"));
         }

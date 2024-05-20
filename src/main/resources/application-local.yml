@@ -64,38 +64,28 @@ stuff-exam-app:
   # 数字孪生部门
   DT:
     # 工程名
-    project-name: ylhxbh
+    project-name: CO2压缩机
     # 科目名
-    km: 变换开车
+    km: 开车
     url:
       # 通过工程名获取该工程下的所有故障
-      cloud-query-OTS-diagnose: http://10.30.70.96:1920/TranServer/cloudQueryOTSDiagnose
+      cloud-query-OTS-diagnose: http://10.30.71.202:1920/TranServer/cloudQueryOTSDiagnose
       # 查询所有流程图列表
-      api-pics-type: http://10.30.70.96:8800/api/pics/type?id=1
+      api-pics-type: http://10.30.71.202:8800/api/pics/type?id=1
       # 流程图展示软链接
       dashboard-flowchart: http://10.30.71.155:8800/hmi/view/index.html#/dashboard?flowchartId={}
       # 开始考试接口
       start-exam:
-        path: http://10.30.70.96:8087/mainFrame/trainWeb/Course/publishOTSExam
-        cus-args: '{"eid": "4028368f814c221901815aabbb24006d", "eip": "10.30.70.96", "taskid": "2c9f89048f801c46018f847153700125", "examno":"开车0516", "scene":"开车0516", "localOTSIp":"10.30.70.96", "serverIp": "172.31.9.132", "host": "localClient", "canLoadSnapshot": "0","canChangeKM": "1","type": "openClient","remindertime":"0","userCode":"4028368f814c221901815aabbb24006d","reviewShow":"0","canReplay":"1","studentName":"tx","state":"1"}'
-      # 开始考试后的调用
-      config-student-station-ip-url:
-        path: http://10.30.70.96:8087/mainFrame/trainWeb/Course/configStudentStationIP
-        cus-args: '{"eid": "4028368f814c221901815aabbb24006d", "eip": "10.30.70.96", "taskid": "2c9f89048f801c46018f847153700125"}'
+        path: http://10.30.71.202:1920/TranServer/cloudSetExam
+        cus-args: "{'canLoadSnapshot': '0', 'examno': '开车0516', 'hmi': '', 'studentCode': 'admin', 'canChangeKM': '1', 'maxSpeed': '', 'remindertime': '0', 'reviewShow': '0', 'canReplay': '1', 'subProcess': '', 'taskIP': '10.30.71.202:8080', 'studentName': 'tx', 'dataConmmu': ''}"
       # 下发故障接口
       publish-fault-url:
-        path: http://10.30.70.96:8087/mainFrame/trainWeb/Course/publishOTSConfig
-        cus-args: '{"eids": "4028368f814c221901815aabbb24006d", "ptype":1, "taskid": "2c9f89048f801c46018f847153700125"}'
+        path: http://10.30.71.202:1920/TranServer/cloudLoadOTSDiagnose
       # 查询成绩接口
       query-exam-result:
-        path: http://10.30.70.96:8087/mainFrame/trainWeb/Course/queryOTSTrainScoreDetail
-        cus-args: '{"page": 1, "rows": "15", "idcolumn": "eid", "sidx": "start", "sord": "desc"}'
+        path: http://10.30.71.202:1920/TranServer/WebQueryScoreCache
+        cus-args: "{'employeeids':'', 'page': 0, 'rows': 2147483647, 'sidx': 'start', 'sord': 'desc'}"
       # 查看详细步骤
-      query-step-detail: http://10.30.70.96:8087/mainFrame/trainWeb/queryOTSTrainStepDetail
-      # 查询管理员token
-      admin-token:
-        path: http://10.10.77.201:8080/mainFrame/Organize/getUserInfoByKey?usekey=SupOTSAdmin
-        # 这个东西没有的话就会通过path去查询
-        default-value: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI0MDI4MzY4ZjgxNGMyMjE5MDE4MTVhYWJiYjI0MDA2ZCIsImV4cCI6MTcxNDIwNTE2OSwidXNlck5hbWUiOiI0MDI4MzY4ZjgxNGMyMjE5MDE4MTVhYWJiYjI0MDA2ZCIsImlhdCI6MTcxNTkwODEzNn0.TLavNlI63jZJQhxXk6TaQgsYShiMiSjW2Rbx5sE38D8
+      query-step-detail: http://10.30.70.96:1920/TranServer/WebQueryScoreDetail
 server:
   port: 31712

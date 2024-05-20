@@ -83,7 +83,7 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 1, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
     public SupResult<Page<ExamConfigResp>> pageAuth(@Valid @RequestBody SupRequestBody<Map<String, String>> body) throws Exception{
-        if (AuthUtil.authCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
+        if (AuthUtil.isNeedAuthCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求pageAuth，返回空数据");
             throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
         }
@@ -179,7 +179,7 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-新增", operateType = OperateTypeEnum.LOG_TYPE_ADD)
     public SupResult<Boolean> publish(@PathVariable("id") Long id){
-        if (AuthUtil.authCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
+        if (AuthUtil.isNeedAuthCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求publish/{id}，返回空数据");
             throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
         }
@@ -199,7 +199,7 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-新增", operateType = OperateTypeEnum.LOG_TYPE_ADD)
     public SupResult<Boolean> unPublish(@PathVariable("id") Long id){
-        if (AuthUtil.authCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
+        if (AuthUtil.isNeedAuthCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求unPublish/{id}，返回空数据");
             throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
         }

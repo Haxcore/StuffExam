@@ -101,6 +101,21 @@ public class ExamDataController extends BasicController {
         Long id = examDataService.saveObj(body.getData(), user);
         return data(id);
     }
+
+    /**
+     * <p>Title:计算操作考试总分</p>
+     * <p>Description:</p>
+     *
+     * @author qyf
+     * @date 2024-05-12
+     */
+    @GetMapping("calcOperateTotal/{examConfigId}")
+    @ApiOperation("计算操作考试总分")
+    @ApiOperationSupport(order = 3, author = "qyf")
+    @SysServiceLog(moduleName = "考试数据表-计算操作考试总分", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    public SupResult<Long> calcOperateTotal(@PathVariable("examConfigId") Long examConfigId){
+        return data(examDataService.calcOperateTotal(examConfigId, BasicController.getUser()));
+    }
 //
 //    /**
 //     * <p>Title:修改</p>

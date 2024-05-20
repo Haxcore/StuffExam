@@ -3,6 +3,8 @@ package com.supcon.stuffexam.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.http.HttpResponse;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.supcon.stuffexam.common.enums.ExamStateEnum;
 import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
@@ -91,30 +93,29 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     }
 
     @Override
-    public void endExam() {
-        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
+    public void endExam(String uuid) {
         final String projectName = stuffExamYmlConfig.getProjectName();
-        startEndExam(projectName, adminToken, 1, "结束考试");
+        startEndExam(uuid, projectName, 1, "结束考试");
     }
 
     /**
      * 开始考试/结束考试公共调用方法
      * @param examTime
      */
-    private Map<String, Object> startEndExam(String projectName, String adminToken, Integer examTime, String typeStr) {
+    private void startEndExam(String uuid, String projectName, Integer examTime, String typeStr) {
         final String startExamUrl = stuffExamYmlConfig.getStartExamUrl();
         final String km = stuffExamYmlConfig.getKm();
-        final Map<String, Object> startExamArgsMap = new HashMap<>();
-        startExamArgsMap.put("token", adminToken);
+        final JSONObject startExamArgsMap = new JSONObject();
         startExamArgsMap.put("subject", km);
-        startExamArgsMap.put("project", projectName);
         startExamArgsMap.put("projectName", projectName);
-        startExamArgsMap.put("examTime", examTime);
+        startExamArgsMap.put("examTime", String.valueOf(examTime));
+        startExamArgsMap.put("taskID", uuid);
         startExamArgsMap.putAll(stuffExamYmlConfig.getStartExamArgsDTO());
+        final Map<String, Object> param = new HashMap<>();
+        param.put("param", startExamArgsMap.toJSONString());
+        final HttpResponse response = StuffExamRequestUtil.json(startExamUrl, param);
+        startExamPublishFaultResponseFailed(response, typeStr, "otsResult", "true");
 
-        final HttpResponse response = StuffExamRequestUtil.form(startExamUrl, startExamArgsMap);
-        startExamPublishFaultResponseFailed(response, typeStr);
-        return startExamArgsMap;
     }
 
     @Override
@@ -184,34 +185,34 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     @Override
     public String startExam(Long id) {
         final FaultData faultData = CommonUtil.tryGetById(this, id, "该故障考试不存在");
-        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
         final String projectName = stuffExamYmlConfig.getProjectName();
-
+        final String uuid = UUID.randomUUID().toString().replace("-", "");
         // 开始考试
-        final Map<String, Object> startExamArgsMap = startEndExam(projectName, adminToken, faultData.getTimeLimit(), "开始考试");
-
-        // 开始考试后调用的接口
-        final Map<String, Object> configStudentStationIpArgsDTO = stuffExamYmlConfig.getConfigStudentStationIpArgsDTO();
-        final Map<String, Object> configStudentStationIpArgsMap = new HashMap<>();
-        configStudentStationIpArgsMap.put("token", adminToken);
-        configStudentStationIpArgsMap.putAll(configStudentStationIpArgsDTO);
-        final HttpResponse configStudentStationIpResponse = StuffExamRequestUtil.form(stuffExamYmlConfig.getConfigStudentStationIpUrl(), configStudentStationIpArgsMap);
-        startExamPublishFaultResponseFailed(configStudentStationIpResponse, "配置学生状态");
+        startEndExam(uuid, projectName, faultData.getTimeLimit(), "开始考试");
 
         // 下发故障
-        final Map<String, Object> publishFaultArgsMap = new HashMap<>();
-        publishFaultArgsMap.put("token", adminToken);
-        publishFaultArgsMap.put("projectname", projectName);
-        final Map<String, Object> publishFaultArgsDTO = stuffExamYmlConfig.getPublishFaultArgsDTO();
-        publishFaultArgsMap.putAll(publishFaultArgsDTO);
-        final String eids = (String) publishFaultArgsDTO.get("eids");
-        publishFaultArgsMap.put("eids", CharSequenceUtil.format("[\"{}\"]", eids));
+        final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(faultData.getFaultInfo());
+        final Map<String, Object> publishFaultArgsMap = publishFaultRequestArgs(projectName, faultInfoDTO.getId());
+        final HttpResponse publishFaultResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getPublishFaultUrl(), publishFaultArgsMap);
+        startExamPublishFaultResponseFailed(publishFaultResponse, "下发故障", "result", "success");
+        return uuid;
+    }
 
-        publishFaultArgsMap.put("groups", CharSequenceUtil.format("[{}]", faultData.getFaultInfo()));
-        final HttpResponse publishFaultResponse = StuffExamRequestUtil.form(stuffExamYmlConfig.getPublishFaultUrl(), publishFaultArgsMap);
-        startExamPublishFaultResponseFailed(publishFaultResponse, "下发故障");
-
-        return (String) startExamArgsMap.get("taskid");
+    /**
+     * 下发故障构造请求体
+     * @param projectName
+     * @param faultId
+     * @return
+     */
+    private Map<String, Object> publishFaultRequestArgs(String projectName, String faultId) {
+        final Map<String, Object> idMap = new HashMap<>();
+        idMap.put("ID", faultId);
+        final Map<String, Object> projectMap = new HashMap<>();
+        projectMap.put("projectName", projectName);
+        projectMap.put("data", Collections.singleton(idMap));
+        final Map<String, Object> finalArgsMap = new HashMap<>();
+        finalArgsMap.put("param", JSON.toJSONString(projectMap));
+        return finalArgsMap;
     }
 
     @Override
@@ -264,18 +265,18 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
      * 下发故障和开始考试的接口返回体解析
      * 返回体中有result字段，success之后才算成功
      */
-    private void startExamPublishFaultResponseFailed(HttpResponse httpResponse, String apiTypeStr) {
+    private void startExamPublishFaultResponseFailed(HttpResponse httpResponse, String apiTypeStr, String key, String successValue) {
         if (httpResponse == null || httpResponse.getStatus() != 200) {
             throw new ServerException(ServerCodeMessage.serverError(apiTypeStr + "失败，请联系管理员"));
         }
         final String result;
         try {
-            result = SuccessResponseDTO.toSuccessResponseDTO(httpResponse.body()).getResult();
+            result = SuccessResponseDTO.toSuccessResponseDTO(httpResponse.body()).getString(key);
         } catch (Exception e) {
             log.error("解析开始考试接口返回值失败,", e);
             throw new ServerException(ServerCodeMessage.serverError(apiTypeStr + "接口解析失败，请联系管理员"));
         }
-        if (!"success".equals(result)) {
+        if (!successValue.equals(result)) {
             throw new ServerException(ServerCodeMessage.serverError(apiTypeStr + "失败，请联系管理员"));
         }
     }

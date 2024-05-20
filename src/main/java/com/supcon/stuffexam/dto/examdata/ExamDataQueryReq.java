@@ -25,9 +25,6 @@ public class ExamDataQueryReq implements Serializable {
     @ApiModelProperty(value = "考试类型", example = "1")
     private Integer examType;
 
-    @ApiModelProperty(value = "故障名", example = "故障名")
-    private String faultName;
-
     @ApiModelProperty(value = "考试人(最大255字符)", example = "考试人", required = true)
     private String testMan;
 
