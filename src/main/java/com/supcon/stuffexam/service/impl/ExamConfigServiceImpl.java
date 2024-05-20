@@ -167,6 +167,8 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(examConfig.getFileList());
         algService.getExamPaper(examConfig, fileDTOS.stream().map(FileDTO::getName)
             .collect(Collectors.toList()));
+        supExecutor.execute(() -> examDataService.remove(Wrappers.lambdaQuery(ExamData.class)
+            .eq(ExamData::getExamConfigId, examConfig.getId())));
     }
 
     @Override
@@ -272,7 +274,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                     }
                     return false;
                 }).collect(Collectors.toList());
-            } else if (AuthUtil.authCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
+            } else if (AuthUtil.isNeedAuthCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
                 examConfigs.clear();
             }
         }

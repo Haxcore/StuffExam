@@ -2,6 +2,7 @@ package com.supcon.stuffexam.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -10,6 +11,7 @@ import com.supcon.stuffexam.common.enums.ExamTypeEnum;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
 import com.supcon.stuffexam.common.utils.AuthUtil;
 import com.supcon.stuffexam.common.utils.ExamConfigRespCommonMethodUtil;
+import com.supcon.stuffexam.common.utils.StuffExamCalcUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.convert.examdata.ExamDataConvert;
@@ -24,9 +26,14 @@ import com.supcon.stuffexam.dto.examdata.ExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataUpdateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
+import com.supcon.stuffexam.entity.FaultData;
+import com.supcon.stuffexam.entity.FaultExamData;
 import com.supcon.stuffexam.mapper.ExamDataMapper;
 import com.supcon.stuffexam.service.IExamConfigService;
 import com.supcon.stuffexam.service.IExamDataService;
+import com.supcon.stuffexam.service.IFaultDataService;
+import com.supcon.stuffexam.service.IFaultExamDataService;
+import com.supcon.system.base.entity.AutoIdEntity;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
@@ -43,6 +50,8 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -60,9 +69,33 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     private final ExamDataMapper examDataMapper;
 
+    private final StuffExamYmlConfig stuffExamYmlConfig;
+
     private IExamConfigService examConfigService;
 
-    private final StuffExamYmlConfig stuffExamYmlConfig;
+    private IExamDataService examDataService;
+
+    private IFaultDataService faultDataService;
+
+    private IFaultExamDataService faultExamDataService;
+
+    @Lazy
+    @Autowired
+    public void setFaultExamDataService(IFaultExamDataService faultExamDataService) {
+        this.faultExamDataService = faultExamDataService;
+    }
+
+    @Lazy
+    @Autowired
+    public void setFaultDataService(IFaultDataService faultDataService) {
+        this.faultDataService = faultDataService;
+    }
+
+    @Lazy
+    @Autowired
+    public void setExamDataService(IExamDataService examDataService) {
+        this.examDataService = examDataService;
+    }
 
     @Lazy
     @Autowired
@@ -118,6 +151,43 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             return byQuery.getId();
         }
 
+    }
+
+    @Override
+    public Long calcOperateTotal(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO) {
+        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, examConfigId, "该考试配置不存在");
+
+        final List<FaultData> faultDataS = faultDataService.list(Wrappers.lambdaQuery(FaultData.class)
+            .eq(FaultData::getExamConfigId, examConfigId));
+
+        // 筛选这个考试的所有故障配置的id
+        final Set<Long> faultDataIdSet = faultDataS.stream()
+            .map(AutoIdEntity::getId)
+            .collect(Collectors.toSet());
+
+        // 查询该考生所有的考试记录
+        List<FaultExamData> faultExamDataS = faultExamDataService.list(Wrappers.lambdaQuery(FaultExamData.class)
+            .eq(FaultExamData::getTestMan, loginInfoUserDTO.getUsername()));
+
+        // 查找这个考试配置下的所有的故障考试记录，用于计算考试总分数
+        final Set<FaultExamData> otherFaultExamDataS = faultExamDataS.stream().filter(faultExamData -> faultDataIdSet.contains(faultExamData.getFaultDataId()))
+            .collect(Collectors.toSet());
+
+        // 计算总分
+        BigDecimal total = BigDecimal.ZERO;
+        for (FaultExamData faultExamData : otherFaultExamDataS) {
+            final FaultData existFaultData = faultDataS.stream().filter(faultData -> faultData.getId().equals(faultExamData.getFaultDataId()))
+                .findFirst().orElse(null);
+            if (ObjectUtil.isNotNull(existFaultData)) {
+                total = total.add(StuffExamCalcUtil.divide100(existFaultData.getScoreWeight()).multiply(faultExamData.getScore()));
+            }
+        }
+
+        // 获取
+        final ExamData examData = new ExamData();
+        examData.setExamConfigId(examConfigId)
+            .setScore(total);
+        return examDataService.operateSaveObj(examConfig, examData, loginInfoUserDTO);
     }
 
     /**
@@ -250,9 +320,16 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     @Override
     public Page<ExamDataResp> queryPage(SupRequestBody<Map<String, String>> body, LoginInfoUserDTO loginInfoUserDTO) throws Exception {
+        final String isShowAll = body.getData().get("isShowAll");
         final List<ExamConfig> examConfigs = examConfigService.list();
-        if (AuthUtil.authCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
+
+        final boolean needAuthCheck = AuthUtil.isNeedAuthCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth());
+        if (needAuthCheck) {
             body.getData().put("testMan", loginInfoUserDTO.getUsername());
+        } else {
+            if (CharSequenceUtil.isBlank(isShowAll) || !"true".equals(isShowAll)) {
+                body.getData().put("testMan", loginInfoUserDTO.getUsername());
+            }
         }
         final Page<ExamDataResp> examDataRespPage = (Page<ExamDataResp>) super.pageAutoQuery(body).convert(ExamDataConvert.INSTANCE::convert);
         examDataRespPage.getRecords().forEach(examDataResp -> examConfigs.stream().filter(examConfig -> examConfig.getId().equals(examDataResp.getExamConfigId()))

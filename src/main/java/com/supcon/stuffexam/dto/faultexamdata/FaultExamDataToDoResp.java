@@ -41,6 +41,11 @@ public class FaultExamDataToDoResp extends BasicUserEntity<String, Long> {
         final FaultExamDataToDoResp faultExamDataToDoResp = new FaultExamDataToDoResp();
         faultExamDataToDoResp.setExamConfigId(faultData.getExamConfigId());
         faultExamDataToDoResp.setTimeLimit(faultData.getTimeLimit());
+        faultExamDataToDoResp.setId(faultData.getId());
+        faultExamDataToDoResp.setCreateTime(faultData.getCreateTime());
+        faultExamDataToDoResp.setUpdateTime(faultData.getUpdateTime());
+        faultExamDataToDoResp.setCreateBy(faultData.getCreateBy());
+        faultExamDataToDoResp.setUpdateBy(faultData.getUpdateBy());
         final String faultInfo = faultData.getFaultInfo();
         if (CharSequenceUtil.isNotBlank(faultInfo)) {
             faultExamDataToDoResp.setFaultName(FaultInfoDTO.toFaultInfoDTO(faultInfo).getName());

@@ -13,7 +13,8 @@
             <result column="update_time" property="updateTime"/>
             <result column="create_by" property="createBy"/>
             <result column="update_by" property="updateBy"/>
-            <result column="test_man" property="testMan"/>
+        <result column="test_man" property="testMan"/>
+        <result column="exam_type" property="examType"/>
             <result column="exam_config_id" property="examConfigId"/>
         <result column="test_count" property="testCount"/>
         <result column="score" property="score"/>
@@ -28,6 +29,6 @@
             update_time,
             create_by,
             update_by,
-        test_man, exam_config_id, test_count, score, answer, is_pass
+        test_man, exam_type, exam_config_id, test_count, score, answer, is_pass
     </sql>
 </mapper>

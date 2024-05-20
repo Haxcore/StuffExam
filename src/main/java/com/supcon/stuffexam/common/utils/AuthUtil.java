@@ -13,7 +13,7 @@ public class AuthUtil {
     /**
      * 检测是否需要权限过滤
      */
-    public static boolean authCheck(LoginInfoUserDTO userDTO, Boolean isEnableAuth) {
+    public static boolean isNeedAuthCheck(LoginInfoUserDTO userDTO, Boolean isEnableAuth) {
         // 没有权限认证或者当前用户为超管，直接放行
         // 普通用户需要做数据过滤
         return Boolean.TRUE.equals(isEnableAuth) &&
@@ -29,14 +29,12 @@ public class AuthUtil {
      * @return
      */
     public static boolean hasAuth(Boolean isEnableAuth, String testMan, LoginInfoUserDTO loginInfoUserDTO) {
-        if (!authCheck(loginInfoUserDTO, isEnableAuth)) {
-            return true;
-        }
+//        if (!authCheck(loginInfoUserDTO, isEnableAuth)) {
         if (CharSequenceUtil.isNotBlank(testMan) &&
-            loginInfoUserDTO != null && CharSequenceUtil.isNotBlank(loginInfoUserDTO.getUsername()) &&
-            !testMan.equals(loginInfoUserDTO.getUsername())) {
-            return false;
+            loginInfoUserDTO != null && CharSequenceUtil.isNotBlank(loginInfoUserDTO.getUsername())) {
+            return testMan.equals(loginInfoUserDTO.getUsername());
         }
+//        }
         return true;
     }
 }

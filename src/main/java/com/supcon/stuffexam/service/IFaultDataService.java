@@ -47,7 +47,7 @@ public interface IFaultDataService extends IBasicService<FaultData> {
      * 结束考试
      * 目前通过开始考试接口暂替
      */
-    void endExam();
+    void endExam(String uuid);
 
     /**
      * 更新
