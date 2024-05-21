@@ -10,6 +10,8 @@ import com.supcon.systembase.logapi.annotation.SysServiceLog;
 import com.supcon.systembase.logapi.enums.OperateTypeEnum;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.entity.SupResult;
+import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimit;
+import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimitScan;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Validated
 @Api(tags = "故障用户测验数据表")
+@FlowLimitScan
 public class FaultExamDataController extends BasicController {
 
     private final IFaultExamDataService faultExamDataService;
@@ -80,6 +83,7 @@ public class FaultExamDataController extends BasicController {
     @ApiOperation("操作考试提交试卷")
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "故障用户测验数据表-操作考试提交试卷", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    @FlowLimit
     public SupResult<Long> add(@Valid @RequestBody SupRequestBody<FaultDataIdExamUUIdDTO> body){
         Long id = faultExamDataService.saveObj(body.getData(), BasicController.getUser());
         return data(id);

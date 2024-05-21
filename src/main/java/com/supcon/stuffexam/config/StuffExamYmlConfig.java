@@ -95,6 +95,6 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.cus-delay.cus-mill-time:1000}")
     private Integer cusMillTime;
 
-    @Value(value = "${stuff-exam-app.cus-delay.cus-try-count:10}")
+    @Value(value = "${stuff-exam-app.cus-delay.cus-try-count:30}")
     private Integer cusTryCount;
 }

@@ -12,6 +12,8 @@ import com.supcon.systembase.logapi.enums.OperateTypeEnum;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.entity.SupResult;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
+import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimit;
+import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimitScan;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Validated
 @Api(tags = "考试数据表")
+@FlowLimitScan
 public class ExamDataController extends BasicController {
 
     private final IExamDataService examDataService;
@@ -96,6 +99,7 @@ public class ExamDataController extends BasicController {
     @ApiOperation("提交试卷")
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试数据表-新增", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    @FlowLimit
     public SupResult<Long> add(@Valid @RequestBody SupRequestBody<ExamDataCreateReq> body){
         final LoginInfoUserDTO user = BasicController.getUser();
         Long id = examDataService.saveObj(body.getData(), user);
