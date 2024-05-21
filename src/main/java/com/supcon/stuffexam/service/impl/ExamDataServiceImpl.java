@@ -121,6 +121,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         }
         final AlgResultResponseDTO algResultResponseDTO = ExamConfigRespCommonMethodUtil.queryAnswer(examConfig.getAlgResult());
         final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
+        log.warn("ExamConfig:{}，username：{}，开始计算知识考试分数", examConfig, loginInfoUserDTO.getUsername());
         final BigDecimal score = calcScore(examDataCreateReq.getQuestionTestManDTOS(), algResultResponseDTO.getData(), scoreTypeNumDTOS);
         if (byQuery == null) {
             examData.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
@@ -314,6 +315,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
                 throw new ServerException(ServerCodeMessage.serverError("查询主观题分数失败，请联系管理员"));
             }
             if (CollUtil.isNotEmpty(subjectiveScoreResponseDTO.getData())) {
+                log.warn("获取主观题得分：{}", subjectiveScoreResponseDTO);
                 for (SubjectiveScoreResponseDTO.MarkDTO dataDTO : subjectiveScoreResponseDTO.getData()) {
                     ans = ans.add(dataDTO.getMark());
                 }
@@ -332,6 +334,14 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         }
         final JSONArray testManAnswerArray = JSON.parseArray(testManAnswer);
         final JSONArray trueAnswerArray = JSON.parseArray(trueAnswer);
+        if ((CollUtil.isEmpty(testManAnswerArray) && CollUtil.isNotEmpty(trueAnswerArray)) ||
+            (CollUtil.isNotEmpty(testManAnswerArray) && CollUtil.isEmpty(trueAnswerArray))) {
+            return false;
+        }
+        if (CollUtil.isNotEmpty(testManAnswerArray) && CollUtil.isNotEmpty(trueAnswerArray) &&
+            testManAnswerArray.size() != trueAnswerArray.size()) {
+            return false;
+        }
         for (Object obj : testManAnswerArray) {
             boolean findTrueAns = false;
             for (Object trueAnsObj : trueAnswerArray) {
