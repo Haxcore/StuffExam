@@ -215,25 +215,27 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         final String paramStr = "{'employeeids':'','filters':[{'km':['{}'],'project':'{}'}],'page':0,'sord':'desc','rows':2147483647,'taskid':'{}','sidx':'start'}";
         final String formatArgsStr = CharSequenceUtil.format(paramStr, stuffExamYmlConfig.getKm(), stuffExamYmlConfig.getProjectName(), faultDataIdExamUUIdDTO.getUuid());
         finalArgs.put("param", formatArgsStr);
-        final String queryExamResultUrl = stuffExamYmlConfig.getQueryExamResult();
-        final HttpResponse httpResponse = StuffExamRequestUtil.json(queryExamResultUrl, finalArgs);
-        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-            throw new ServerException(ServerCodeMessage.serverError("考试结果获取失败，请联系管理员"));
+        int tryCount = 0;
+        ScoreResponseDTO.Wrapper finalWrapper = null;
+        while (tryCount < stuffExamYmlConfig.getCusTryCount()) {
+            finalWrapper = tryToGetScoreAnswerId(finalArgs);
+            if (finalWrapper.isValid()) {
+                break;
+            }
+            try {
+                Thread.sleep(stuffExamYmlConfig.getCusMillTime());
+            } catch (Exception ignored) {
+            }
+            ++tryCount;
         }
-        final ScoreResponseDTO scoreResponseDTO;
-        try {
-            scoreResponseDTO = ScoreResponseDTO.toScoreResponseDTO(httpResponse.body());
-        } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("考试结果解析失败，请联系管理员"));
+        if (finalWrapper == null) {
+            throw new ServerException("考试结果信息获取失败，请联系管理员");
         }
-        final BigDecimal score = scoreResponseDTO.score();
-        if (score == null) {
-            throw new ServerException(ServerCodeMessage.serverError("考试成绩为空，请联系管理员"));
+        if (!finalWrapper.isValid()) {
+            throw new ServerException(ServerCodeMessage.serverError(finalWrapper.getErrorMsg()));
         }
-        final String answerId = scoreResponseDTO.answerId();
-        if (CharSequenceUtil.isBlank(answerId)) {
-            throw new ServerException(ServerCodeMessage.serverError("考试answerid为空，请联系管理员"));
-        }
+        final BigDecimal score = finalWrapper.getScoreResponseDTO().score();
+        final String answerId = finalWrapper.getScoreResponseDTO().answerId();
         final BigDecimal dtPassMask = stuffExamYmlConfig.getDtPassMask();
         if (curFaultExamData == null) {
             // 新增
@@ -255,6 +257,39 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
 
             return curFaultExamData.getId();
         }
+    }
+
+    /**
+     * 尝试获取成绩和answerId
+     * 如果返回为空字符串则表示成功，反之不成功且字符串为报错信息
+     * @return
+     */
+    private ScoreResponseDTO.Wrapper tryToGetScoreAnswerId(Map<String, Object> finalArgs) {
+        final ScoreResponseDTO.Wrapper wrapper = new ScoreResponseDTO.Wrapper();
+        final HttpResponse httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryExamResult(), finalArgs);
+        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
+            wrapper.setErrorMsg("考试结果获取失败，请联系管理员");
+            return wrapper;
+        }
+        final ScoreResponseDTO scoreResponseDTO;
+        try {
+            scoreResponseDTO = ScoreResponseDTO.toScoreResponseDTO(httpResponse.body());
+        } catch (Exception e) {
+            wrapper.setErrorMsg("考试结果解析失败，请联系管理员");
+            return wrapper;
+        }
+        final BigDecimal score = scoreResponseDTO.score();
+        if (score == null) {
+            wrapper.setErrorMsg("考试成绩为空，请联系管理员");
+            return wrapper;
+        }
+        final String answerId = scoreResponseDTO.answerId();
+        if (CharSequenceUtil.isBlank(answerId)) {
+            wrapper.setErrorMsg("考试answerid为空，请联系管理员");
+            return wrapper;
+        }
+        wrapper.setScoreResponseDTO(scoreResponseDTO);
+        return wrapper;
     }
 
     @Override

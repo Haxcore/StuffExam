@@ -91,4 +91,10 @@ public class StuffExamYmlConfig {
 
     @Value(value = "${stuff-exam-app.alg.url.get-mark-url}")
     private String getMarkUrl;
+
+    @Value(value = "${stuff-exam-app.cus-delay.cus-mill-time:1000}")
+    private Integer cusMillTime;
+
+    @Value(value = "${stuff-exam-app.cus-delay.cus-try-count:10}")
+    private Integer cusTryCount;
 }

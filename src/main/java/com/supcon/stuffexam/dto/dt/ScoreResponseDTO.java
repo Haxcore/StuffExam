@@ -52,4 +52,12 @@ public class ScoreResponseDTO {
         return null;
     }
 
+    @Data
+    public static class Wrapper {
+        private ScoreResponseDTO scoreResponseDTO;
+        private String errorMsg = CharSequenceUtil.EMPTY;
+        public boolean isValid() {
+            return CharSequenceUtil.isBlank(errorMsg);
+        }
+    }
 }
