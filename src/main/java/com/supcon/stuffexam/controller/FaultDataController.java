@@ -1,6 +1,7 @@
 package com.supcon.stuffexam.controller;
 
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
+import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.dto.dt.ApiPicsTypeInfoDTO;
 import com.supcon.stuffexam.dto.dt.FaultInfoDTO;
 import com.supcon.stuffexam.dto.faultexamdata.FaultExamDataToDoResp;
@@ -11,6 +12,8 @@ import com.supcon.systembase.logapi.enums.OperateTypeEnum;
 import com.supcon.systemcommon.entity.IDList;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.entity.SupResult;
+import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimit;
+import com.supcon.validatecomponentchecker.common.annotations.apireqlimit.FlowLimitScan;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +21,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,9 +38,12 @@ import java.util.List;
 @RequiredArgsConstructor
 @Validated
 @Api(tags = "故障表")
+@FlowLimitScan
 public class FaultDataController extends BasicController {
 
     private final IFaultDataService faultDataService;
+
+    private final StuffExamYmlConfig stuffExamYmlConfig;
 
 //    /**
 //     * <p>Title:多功能查询分页</p>
@@ -183,6 +190,18 @@ public class FaultDataController extends BasicController {
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "故障表-查询流程图列表", operateType = OperateTypeEnum.LOG_TYPE_LOOK)
     public SupResult<List<ApiPicsTypeInfoDTO>> queryFlowChartS(){
+        if (Boolean.TRUE.equals(stuffExamYmlConfig.getUseFake())) {
+            List<ApiPicsTypeInfoDTO> apiPicsTypeInfoDTOS = new ArrayList<>();
+            final ApiPicsTypeInfoDTO apiPicsTypeInfoDTO = new ApiPicsTypeInfoDTO();
+            apiPicsTypeInfoDTO.setId("70093199-b0de-4f42-adec-3ce253742074");
+            apiPicsTypeInfoDTO.setName("膜预处理");
+            final ApiPicsTypeInfoDTO apiPicsTypeInfoDTO1 = new ApiPicsTypeInfoDTO();
+            apiPicsTypeInfoDTO1.setId("de73c764-90d1-41f9-bf5f-700e89c917d1");
+            apiPicsTypeInfoDTO1.setName("盐水脱氯");
+            apiPicsTypeInfoDTOS.add(apiPicsTypeInfoDTO);
+            apiPicsTypeInfoDTOS.add(apiPicsTypeInfoDTO1);
+            return data(apiPicsTypeInfoDTOS);
+        }
         return data(faultDataService.queryFlowChartS());
     }
 
@@ -198,6 +217,7 @@ public class FaultDataController extends BasicController {
     @ApiOperation("操作考试开始考试")
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-操作考试开始考试", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    @FlowLimit
     public SupResult<String> startExam(@PathVariable("id") Long id){
         return data(faultDataService.startExam(id));
     }
