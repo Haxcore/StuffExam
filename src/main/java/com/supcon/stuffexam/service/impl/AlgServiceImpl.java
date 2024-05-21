@@ -4,6 +4,9 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.TypeReference;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
 import com.supcon.stuffexam.common.utils.StuffExamRequestUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
@@ -41,7 +44,12 @@ public class AlgServiceImpl implements IAlgService {
     public void fileUpload(List<File> files) {
         try {
             final HttpResponse httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]));
-            if (httpResponse.getStatus() != 200) {
+            if (httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
+                throw new Exception();
+            }
+            final JSONObject jsonObject = JSON.parseObject(httpResponse.body());
+            final Integer ansCode = jsonObject.getInteger("code");
+            if (!StuffExamCommonUtil.ALG_SUCCESS.equals(ansCode)) {
                 throw new Exception();
             }
         } catch (Exception e) {
@@ -62,19 +70,23 @@ public class AlgServiceImpl implements IAlgService {
         reqBody.put("file_list", filePaths.toArray(new Object[0]));
 
         final HttpResponse response = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetExamPaperUrl(), reqBody);
-        if (response == null || response.getStatus() != 200) {
-            throw new ServerException(ServerCodeMessage.serverError("获取算法数据失败，请联系管理员"));
+        if (response == null || response.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
+            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口调用失败，请联系管理员"));
         }
+        final AlgResultResponseDTO algResultResponseDTO;
         try {
-            final AlgResultResponseDTO algResultResponseDTO = JSONUtil.toBean(response.body(), new TypeReference<AlgResultResponseDTO>() {
+            algResultResponseDTO = JSONUtil.toBean(response.body(), new TypeReference<AlgResultResponseDTO>() {
             }, false);
-            if (CollUtil.isEmpty(algResultResponseDTO.getData())) {
-                log.warn("生成算法数据是获取到的算法返回AlgResultResponseDTO的数据为空，ExamConfig:{}，AlgResultResponseDTO：{},reqBody:{}", examConfig, algResultResponseDTO, reqBody);
-            }
-            examConfig.setAlgResult(response.body());
         } catch (Exception e) {
             log.error("解析算法返回数据失败，", e);
             throw new ServerException(ServerCodeMessage.serverError("解析算法返回数据失败，请联系管理员"));
         }
+        if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algResultResponseDTO.getCode())) {
+            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回失败，请联系管理员"));
+        }
+        if (CollUtil.isEmpty(algResultResponseDTO.getData())) {
+            log.warn("生成算法数据是获取到的算法返回AlgResultResponseDTO的数据为空，ExamConfig:{}，AlgResultResponseDTO：{},reqBody:{}", examConfig, algResultResponseDTO, reqBody);
+        }
+        examConfig.setAlgResult(response.body());
     }
 }

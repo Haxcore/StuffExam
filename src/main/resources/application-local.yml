@@ -61,6 +61,8 @@ stuff-exam-app:
       upload-files: http://10.16.11.25:8098/api/exam/upload_files
       # 请求算法数据url
       get-exam-paper: http://10.16.11.25:8098/api/exam/get_exam_paper
+      # 计算主观题得分
+      get-mark-url: http://10.16.11.25:8098/api/subjective/get_mark
   # 数字孪生部门
   DT:
     # 工程名
@@ -84,7 +86,6 @@ stuff-exam-app:
       # 查询成绩接口
       query-exam-result:
         path: http://10.30.71.202:1920/TranServer/WebQueryScoreCache
-        cus-args: "{'employeeids':'', 'page': 0, 'rows': 2147483647, 'sidx': 'start', 'sord': 'desc'}"
       # 查看详细步骤
       query-step-detail: http://10.30.70.96:1920/TranServer/WebQueryScoreDetail
 server:

@@ -3,21 +3,22 @@ package com.supcon.stuffexam.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.http.HttpResponse;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.ExamTypeEnum;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
-import com.supcon.stuffexam.common.utils.AuthUtil;
-import com.supcon.stuffexam.common.utils.ExamConfigRespCommonMethodUtil;
-import com.supcon.stuffexam.common.utils.StuffExamCalcUtil;
+import com.supcon.stuffexam.common.enums.QuestionTypeEnum;
+import com.supcon.stuffexam.common.utils.*;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.convert.examdata.ExamDataConvert;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
 import com.supcon.stuffexam.dto.alg.QuestionDTO;
 import com.supcon.stuffexam.dto.alg.QuestionTestManDTO;
+import com.supcon.stuffexam.dto.alg.SubjectiveScoreResponseDTO;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
@@ -37,7 +38,9 @@ import com.supcon.system.base.entity.AutoIdEntity;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
+import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
+import com.supcon.systemcommon.exception.code.ServerCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
 import lombok.RequiredArgsConstructor;
@@ -47,10 +50,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -260,6 +260,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
      */
     private BigDecimal calcScore(List<QuestionTestManDTO> questionTestManDTOS, List<QuestionDTO> answer, List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS) {
         BigDecimal ans = new BigDecimal(0);
+        final List<Map<String, Object>> subjectiveScoreReqArgsMapList = new ArrayList<>();
         for (QuestionTestManDTO questionTestManDTO : questionTestManDTOS) {
             // 找到答案
             final QuestionDTO questionDTO = answer.stream().filter(questionAns -> questionAns.getType().equals(questionTestManDTO.getType()) &&
@@ -275,8 +276,47 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
                 log.error("没有{}的题型", questionTestManDTO.getType());
                 continue;
             }
-            if (testManAnswerOk(questionTestManDTO.getAnswer(), questionDTO.getAnswer())) {
-                ans = ans.add(typeNumDTO.getScore());
+            if (QuestionTypeEnum.MULTIPLE_CHOICE.getCode().equals(questionTestManDTO.getType()) ||
+                QuestionTypeEnum.TRUE_FALSE.getCode().equals(questionTestManDTO.getType()) ||
+                QuestionTypeEnum.BLANK_FILLING.getCode().equals(questionTestManDTO.getType())) {
+                if (testManAnswerOk(questionTestManDTO.getAnswer(), questionDTO.getAnswer())) {
+                    ans = ans.add(typeNumDTO.getScore());
+                }
+            } else if (QuestionTypeEnum.SUBJECTIVE.getCode().equals(questionTestManDTO.getType())) {
+                final JSONArray trueAnswerArray = JSON.parseArray(questionDTO.getAnswer());
+                String trueAnswer = CharSequenceUtil.EMPTY;
+                if (CollUtil.isNotEmpty(trueAnswerArray) && CharSequenceUtil.isNotBlank(trueAnswerArray.getString(0))) {
+                    trueAnswer = trueAnswerArray.getString(0);
+                }
+                final JSONArray testManAnswerArray = JSON.parseArray(questionTestManDTO.getAnswer());
+                String testManAnswer = CharSequenceUtil.EMPTY;
+                if (CollUtil.isNotEmpty(testManAnswerArray) && CharSequenceUtil.isNotBlank(testManAnswerArray.getString(0))) {
+                    testManAnswer = testManAnswerArray.getString(0);
+                }
+                final Map<String, Object> dataMap = new HashMap<>();
+                dataMap.put("total_mark", typeNumDTO.getScore());
+                dataMap.put("question", questionDTO.getQuestion());
+                dataMap.put("answer", trueAnswer);
+                dataMap.put("user_answer", testManAnswer);
+                subjectiveScoreReqArgsMapList.add(dataMap);
+            }
+        }
+        if (CollUtil.isNotEmpty(subjectiveScoreReqArgsMapList)) {
+            final String getMarkUrl = stuffExamYmlConfig.getGetMarkUrl();
+            final Map<String, Object> argsMap = new HashMap<>();
+            argsMap.put("data", subjectiveScoreReqArgsMapList);
+            final HttpResponse httpResponse = StuffExamRequestUtil.json(getMarkUrl, argsMap);
+            if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
+                throw new ServerException(ServerCodeMessage.serverError("查询主观题分数接口调用失败，请联系管理员"));
+            }
+            final SubjectiveScoreResponseDTO subjectiveScoreResponseDTO = SubjectiveScoreResponseDTO.toSubjectiveScoreResponseDTO(httpResponse.body());
+            if (!String.valueOf(StuffExamCommonUtil.ALG_SUCCESS).equals(subjectiveScoreResponseDTO.getCode())) {
+                throw new ServerException(ServerCodeMessage.serverError("查询主观题分数失败，请联系管理员"));
+            }
+            if (CollUtil.isNotEmpty(subjectiveScoreResponseDTO.getData())) {
+                for (SubjectiveScoreResponseDTO.MarkDTO dataDTO : subjectiveScoreResponseDTO.getData()) {
+                    ans = ans.add(dataDTO.getMark());
+                }
             }
         }
         return ans;

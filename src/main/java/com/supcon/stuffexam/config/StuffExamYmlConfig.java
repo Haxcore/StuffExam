@@ -71,8 +71,8 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.DT.url.query-exam-result.path}")
     private String queryExamResult;
 
-    @Value(value = "#{${stuff-exam-app.DT.url.query-exam-result.cus-args}}")
-    private Map<String, Object> queryExamResultArgsDTO;
+//    @Value(value = "#{${stuff-exam-app.DT.url.query-exam-result.cus-args}}")
+//    private Map<String, Object> queryExamResultArgsDTO;
 
     @Value(value = "${stuff-exam-app.DT.url.publish-fault-url.path}")
     private String publishFaultUrl;
@@ -88,4 +88,7 @@ public class StuffExamYmlConfig {
 
     @Value(value = "${stuff-exam-app.DT.url.query-step-detail}")
     private String queryStepDetail;
+
+    @Value(value = "${stuff-exam-app.alg.url.get-mark-url}")
+    private String getMarkUrl;
 }
