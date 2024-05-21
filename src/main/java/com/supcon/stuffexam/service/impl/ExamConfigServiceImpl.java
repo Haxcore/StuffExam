@@ -28,6 +28,7 @@ import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.stuffexam.entity.FaultData;
 import com.supcon.stuffexam.mapper.ExamConfigMapper;
 import com.supcon.stuffexam.service.*;
+import com.supcon.system.base.entity.AutoIdEntity;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
@@ -189,9 +190,17 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                 .collect(Collectors.toList())));
         } else if (ExamTypeEnum.OPERATE.getType().equals(examConfig.getExamType())) {
             // 删除所有故障项
-            supExecutor.execute(() -> faultDataService.remove(Wrappers.lambdaQuery(FaultData.class)
-                .eq(FaultData::getExamConfigId, examConfig.getId())));
+            supExecutor.execute(() -> {
+                final List<FaultData> faultDataList = faultDataService.list(Wrappers.lambdaQuery(FaultData.class)
+                    .eq(FaultData::getExamConfigId, examConfig.getId()));
+                if (CollUtil.isNotEmpty(faultDataList)) {
+                    faultDataService.removeObjs(faultDataList.stream()
+                        .map(AutoIdEntity::getId).collect(Collectors.toList()));
+                }
+            });
         }
+        examDataService.remove(Wrappers.lambdaQuery(ExamData.class)
+            .eq(ExamData::getExamConfigId, examConfig.getId()));
         return examConfigMapper.deleteBatchIds(ids) > 0;
     }
 

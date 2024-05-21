@@ -11,6 +11,9 @@ import java.util.Set;
 public class StuffExamCommonUtil {
     private StuffExamCommonUtil() {}
 
+    // 算法接口返回code成功码
+    public static final Integer ALG_SUCCESS = 200;
+
     /**
      * 取交集，看看是否有重合元素
      * @return
@@ -29,7 +32,7 @@ public class StuffExamCommonUtil {
 //            return defaultValue;
 //        }
 //        final HttpResponse adminTokenResponse = StuffExamRequestUtil.json(url);
-//        if (adminTokenResponse == null || adminTokenResponse.getStatus() != 200) {
+//        if (adminTokenResponse == null || adminTokenResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
 //            throw new ServerException(ServerCodeMessage.serverError("获取管理员token失败，请联系管理员"));
 //        }
 //        final String body = adminTokenResponse.body();

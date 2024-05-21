@@ -135,6 +135,10 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
 
     @Override
     public boolean removeObjs(List<Long> ids) {
+        if (CollUtil.isNotEmpty(ids)) {
+            faultExamDataService.remove(Wrappers.lambdaQuery(FaultExamData.class)
+                .in(FaultExamData::getFaultDataId, ids));
+        }
         return faultDataMapper.deleteBatchIds(ids) > 0;
     }
 
@@ -143,7 +147,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         final String cloudQueryOTSDiagnoseUrl = stuffExamYmlConfig.getCloudQueryOTSDiagnoseUrl();
         final String body = FaultInfoReqDTO.body(stuffExamYmlConfig.getProjectName());
         final HttpResponse httpResponse = StuffExamRequestUtil.json(cloudQueryOTSDiagnoseUrl, body);
-        if (httpResponse == null || httpResponse.getStatus() != 200) {
+        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("故障列表信息请求失败，请联系管理员"));
         }
         if (CharSequenceUtil.isNotBlank(httpResponse.body())) {
@@ -162,7 +166,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     public List<ApiPicsTypeInfoDTO> queryFlowChartS() {
         final String apiPicsTypeUrl = stuffExamYmlConfig.getApiPicsTypeUrl();
         final HttpResponse response = StuffExamRequestUtil.get(apiPicsTypeUrl);
-        if (response == null || response.getStatus() != 200) {
+        if (response == null || response.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("流程图列表请求失败，请联系管理员"));
         }
         if (CharSequenceUtil.isNotBlank(response.body())) {
@@ -266,7 +270,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
      * 返回体中有result字段，success之后才算成功
      */
     private void startExamPublishFaultResponseFailed(HttpResponse httpResponse, String apiTypeStr, String key, String successValue) {
-        if (httpResponse == null || httpResponse.getStatus() != 200) {
+        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError(apiTypeStr + "失败，请联系管理员"));
         }
         final String result;

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
 import com.supcon.stuffexam.common.utils.AuthUtil;
+import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
 import com.supcon.stuffexam.common.utils.StuffExamRequestUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.convert.faultexamdata.FaultExamDataConvert;
@@ -110,7 +111,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
 //
 //        final String queryExamResultUrl = stuffExamYmlConfig.getQueryExamResult();
 //        final HttpResponse httpResponse = StuffExamRequestUtil.form(queryExamResultUrl, queryExamResultArgsMap);
-//        if (httpResponse == null || httpResponse.getStatus() != 200) {
+//        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
 //            throw new ServerException(ServerCodeMessage.serverError("考试结果获取失败，请联系管理员"));
 //        }
 //        final ScoreResponseDTO scoreResponseDTO;
@@ -210,16 +211,13 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         FaultExamData curFaultExamData = faultExamDataS.stream()
             .filter(faultExamData -> faultExamData.getFaultDataId().equals(existFaultData.getId())).findFirst().orElse(null);
 
-        // 获取管理员token
-//        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
-
         final Map<String, Object> finalArgs = new HashMap<>();
         final String paramStr = "{'employeeids':'','filters':[{'km':['{}'],'project':'{}'}],'page':0,'sord':'desc','rows':2147483647,'taskid':'{}','sidx':'start'}";
         final String formatArgsStr = CharSequenceUtil.format(paramStr, stuffExamYmlConfig.getKm(), stuffExamYmlConfig.getProjectName(), faultDataIdExamUUIdDTO.getUuid());
         finalArgs.put("param", formatArgsStr);
         final String queryExamResultUrl = stuffExamYmlConfig.getQueryExamResult();
         final HttpResponse httpResponse = StuffExamRequestUtil.json(queryExamResultUrl, finalArgs);
-        if (httpResponse == null || httpResponse.getStatus() != 200) {
+        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("考试结果获取失败，请联系管理员"));
         }
         final ScoreResponseDTO scoreResponseDTO;
@@ -297,10 +295,10 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         }
 //        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
         final Map<String, Object> args = new HashMap<>();
-        final String answerIdStr = CharSequenceUtil.format("{'examids':['{}']}", answerId);
+        final String answerIdStr = CharSequenceUtil.format("{'examids':\"['{}']\"}", answerId);
         args.put("param", answerIdStr);
         final HttpResponse httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryStepDetail(), args);
-        if (httpResponse == null || httpResponse.getStatus() != 200) {
+        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("获取操作详细步骤失败，请联系管理员"));
         }
         return httpResponse.body();
