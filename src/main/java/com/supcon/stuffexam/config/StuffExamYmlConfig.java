@@ -97,4 +97,7 @@ public class StuffExamYmlConfig {
 
     @Value(value = "${stuff-exam-app.cus-delay.cus-try-count:30}")
     private Integer cusTryCount;
+
+    @Value(value = "${stuff-exam-app.use-fake:true}")
+    private Boolean useFake;
 }
