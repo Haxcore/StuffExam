@@ -31,11 +31,10 @@ public class ExamConfig extends BasicUserEntity<String, Long> {
     private static final long serialVersionUID = 1L;
 
     @ApiModelProperty(value = "考试名称", example = "考试名称", required = true)
-    @UniqueCV(group = {"1"}, message = "考试名称")
+    @UniqueCV(message = "考试名称")
     private String examName;
 
     @ApiModelProperty(value = "考试类型", example = "1")
-    @UniqueCV(group = {"1"}, message = "考试类型")
     private Integer examType;
 
     @ApiModelProperty(value = "操作对象，流程图", example = "操作对象，流程图")
