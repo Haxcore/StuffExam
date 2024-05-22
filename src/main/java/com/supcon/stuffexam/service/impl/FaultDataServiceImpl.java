@@ -113,7 +113,12 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         startExamArgsMap.putAll(stuffExamYmlConfig.getStartExamArgsDTO());
         final Map<String, Object> param = new HashMap<>();
         param.put("param", startExamArgsMap.toJSONString());
-        final HttpResponse response = StuffExamRequestUtil.json(startExamUrl, param);
+        final HttpResponse response;
+        try {
+            response = StuffExamRequestUtil.json(startExamUrl, param);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("请求{}服务器拒绝连接，请联系管理员", typeStr));
+        }
         startExamPublishFaultResponseFailed(response, typeStr, "otsResult", "true");
 
     }
@@ -146,7 +151,12 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     public List<FaultInfoDTO> queryFaultS() {
         final String cloudQueryOTSDiagnoseUrl = stuffExamYmlConfig.getCloudQueryOTSDiagnoseUrl();
         final String body = FaultInfoReqDTO.body(stuffExamYmlConfig.getProjectName());
-        final HttpResponse httpResponse = StuffExamRequestUtil.json(cloudQueryOTSDiagnoseUrl, body);
+        final HttpResponse httpResponse;
+        try {
+            httpResponse = StuffExamRequestUtil.json(cloudQueryOTSDiagnoseUrl, body);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("请求故障列表服务器拒绝连接，请联系管理员"));
+        }
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("故障列表信息请求失败，请联系管理员"));
         }
@@ -165,7 +175,12 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     @Override
     public List<ApiPicsTypeInfoDTO> queryFlowChartS() {
         final String apiPicsTypeUrl = stuffExamYmlConfig.getApiPicsTypeUrl();
-        final HttpResponse response = StuffExamRequestUtil.get(apiPicsTypeUrl);
+        final HttpResponse response;
+        try {
+            response = StuffExamRequestUtil.get(apiPicsTypeUrl);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("请求流程图列表服务器拒绝连接，请联系管理员"));
+        }
         if (response == null || response.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("流程图列表请求失败，请联系管理员"));
         }
@@ -197,7 +212,12 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         // 下发故障
         final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(faultData.getFaultInfo());
         final Map<String, Object> publishFaultArgsMap = publishFaultRequestArgs(projectName, faultInfoDTO.getId());
-        final HttpResponse publishFaultResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getPublishFaultUrl(), publishFaultArgsMap);
+        final HttpResponse publishFaultResponse;
+        try {
+            publishFaultResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getPublishFaultUrl(), publishFaultArgsMap);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("下发故障服务器拒绝连接，请联系管理员"));
+        }
         startExamPublishFaultResponseFailed(publishFaultResponse, "下发故障", "result", "success");
         return uuid;
     }
