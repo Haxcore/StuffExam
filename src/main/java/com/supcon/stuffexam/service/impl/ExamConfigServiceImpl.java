@@ -102,7 +102,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     public Long saveObj(MultipartFile[] files, @SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq) {
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigCreateReq);
         examConfig.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
-        examConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
+        examConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState()); // TODO
         updateFiles(examConfig, files);
         examConfigMapper.insert(examConfig);
         return examConfig.getId();
@@ -132,11 +132,12 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
                 .collect(Collectors.toList())));
         }
+//        byId.setTestState(ExamStateEnum.GENERATING.getState()); TODO
         return examConfigMapper.updateById(byId) > 0;
     }
 
     @Override
-    public boolean updateObj(ExamConfigOperateUpdateReq examConfigOperateUpdateReq) {
+    public boolean updateObj(@UpdateColValCheck(typeClazz = ExamConfig.class) ExamConfigOperateUpdateReq examConfigOperateUpdateReq) {
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigOperateUpdateReq);
         final List<FaultDataUpdateReq> faultDataUpdateReqs = examConfigOperateUpdateReq.getFaultDataUpdateReqs();
         if (CollUtil.isNotEmpty(faultDataUpdateReqs)) {
@@ -238,6 +239,8 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     @Override
     public Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body) throws Exception {
+        // TODO 刷新考试配置生成状态
+
         final Page<ExamConfigResp> examConfigRespPage = (Page<ExamConfigResp>) super.pageAutoQuery(body).convert(ExamConfigConvert.INSTANCE::convert);
         examConfigRespPage.getRecords().forEach(examConfigResp -> {
             ExamConfigRespCommonMethodUtil.fillExamConfigResp(examConfigResp);
@@ -258,6 +261,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             throw new ClientException(ClientCodeMessage.userParameterError("非知识型考试无法重新生成试题"));
         }
         updateExam(byId);
+//        byId.setTestState(ExamStateEnum.GENERATING.getState()); TODO
         return examConfigMapper.updateById(byId) > 0;
     }
 
@@ -269,7 +273,8 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         List<ExamConfigResp> examConfigs = this.queryPage(SupRequestBody.allPageData(MapUtil.builder("examType", String.valueOf(type)).build()))
             .getRecords();
         examConfigs = examConfigs.stream().filter(examConfigResp -> ExamStateEnum.PUBLISHED.getState().equals(examConfigResp.getTestState())).collect(Collectors.toList());
-        if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseTestObject())) {
+        if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseTestObject()) &&
+            !AuthUtil.isAdmin(loginInfoUserDTO)) {
             if (loginInfoDTO != null && CollUtil.isNotEmpty(loginInfoDTO.getRoles())) {
                 // 找到自己的试题
                 examConfigs = examConfigs.stream().filter(examConfig -> {
@@ -283,7 +288,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                     }
                     return false;
                 }).collect(Collectors.toList());
-            } else if (AuthUtil.isNeedAuthCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
+            } else {
                 examConfigs.clear();
             }
         }

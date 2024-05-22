@@ -7,6 +7,7 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.supcon.stuffexam.common.enums.ExamStateEnum;
+import com.supcon.stuffexam.common.utils.AuthUtil;
 import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
 import com.supcon.stuffexam.common.utils.StuffExamRequestUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
@@ -257,7 +258,8 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
             log.error("未发布试题无法查看故障考试");
             return Collections.emptyList();
         }
-        if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseTestObject())) {
+        if (Boolean.TRUE.equals(stuffExamYmlConfig.getIsUseTestObject()) &&
+            !AuthUtil.isAdmin(loginInfoUserDTO)) {
             if (loginInfoDTO != null && CollUtil.isNotEmpty(loginInfoDTO.getRoles()) &&
                 CharSequenceUtil.isNotBlank(examConfig.getTestObjects())) {
                 final String[] split = examConfig.getTestObjects().split(StringUtil.COMMA);

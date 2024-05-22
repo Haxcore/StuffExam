@@ -326,7 +326,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
     @Override
     public String queryExamDetail(Long id, LoginInfoUserDTO loginInfoUserDTO) {
         final FaultExamData faultExamData = CommonUtil.tryGetById(this, id, "考试记录不存在，请先参加考试");
-        if (!AuthUtil.hasAuth(stuffExamYmlConfig.getIsEnableAuth(), faultExamData.getTestMan(), loginInfoUserDTO)) {
+        if (!AuthUtil.hasAuth(faultExamData.getTestMan(), loginInfoUserDTO)) {
             throw new ClientException(ClientCodeMessage.userParameterError("无权限查看详细步骤"));
         }
         final String answerId = faultExamData.getAnswerId();

@@ -21,6 +21,14 @@ public class AuthUtil {
             !AdminTypeEnum.ROOT.getCode().equals(userDTO.getType());
     }
 
+    /**
+     * 检测是否是超管，如果是超管则不需要做过滤
+     */
+    public static boolean isAdmin(LoginInfoUserDTO userDTO) {
+        return userDTO != null && userDTO.getType() != null &&
+            AdminTypeEnum.ROOT.getCode().equals(userDTO.getType());
+    }
+
 
     /**
      * 是否有权限查看
@@ -28,7 +36,7 @@ public class AuthUtil {
      * @param loginInfoUserDTO
      * @return
      */
-    public static boolean hasAuth(Boolean isEnableAuth, String testMan, LoginInfoUserDTO loginInfoUserDTO) {
+    public static boolean hasAuth(String testMan, LoginInfoUserDTO loginInfoUserDTO) {
 //        if (!authCheck(loginInfoUserDTO, isEnableAuth)) {
         if (CharSequenceUtil.isNotBlank(testMan) &&
             loginInfoUserDTO != null && CharSequenceUtil.isNotBlank(loginInfoUserDTO.getUsername())) {

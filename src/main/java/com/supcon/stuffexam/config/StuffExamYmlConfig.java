@@ -35,7 +35,7 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.auth.enable:false}")
     private Boolean isEnableAuth;
 
-    @Value(value = "${stuff-exam-app.is-use-test-object:false}")
+    @Value(value = "${stuff-exam-app.is-use-test-object:true}")
     private Boolean isUseTestObject;
 
     @Value(value = "${stuff-exam-app.DT.project-name}")
