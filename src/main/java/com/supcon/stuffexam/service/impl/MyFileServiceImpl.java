@@ -47,14 +47,19 @@ public class MyFileServiceImpl implements IMyFileService {
             }
             final String originalFilename = multipartFile.getOriginalFilename();
             final String suffix;
+            final String fileName;
             try {
                 suffix = originalFilename.substring(originalFilename.lastIndexOf('.'));
+                fileName = originalFilename.substring(0, originalFilename.lastIndexOf('.'));
             } catch (Exception e) {
                 log.error("上传附件时文件名后缀解析失败，", e);
                 throw new ClientException(ClientCodeMessage.userParameterError("上传的文件中存在不规范的文件名，请重新上传"));
             }
             if (!stuffExamYmlConfig.getValidFileType().contains(suffix.toLowerCase(Locale.ROOT))) {
                 throw new ClientException(ClientCodeMessage.userParameterError("上传文件格式只支持：{}", stuffExamYmlConfig.getValidFileType()));
+            }
+            if (CharSequenceUtil.isNotBlank(fileName) && fileName.contains(StringUtil.DOT)) {
+                throw new ClientException(ClientCodeMessage.userParameterError("上传文件名不能包含特殊字符“.”，请重新上传"));
             }
         }
     }
