@@ -306,7 +306,12 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             final String getMarkUrl = stuffExamYmlConfig.getGetMarkUrl();
             final Map<String, Object> argsMap = new HashMap<>();
             argsMap.put("data", subjectiveScoreReqArgsMapList);
-            final HttpResponse httpResponse = StuffExamRequestUtil.json(getMarkUrl, argsMap);
+            final HttpResponse httpResponse;
+            try {
+                httpResponse = StuffExamRequestUtil.json(getMarkUrl, argsMap);
+            } catch (Exception e) {
+                throw new ServerException(ServerCodeMessage.serverError("算法查询主观题分数服务器拒绝连接，请联系管理员"));
+            }
             if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
                 throw new ServerException(ServerCodeMessage.serverError("查询主观题分数接口调用失败，请联系管理员"));
             }

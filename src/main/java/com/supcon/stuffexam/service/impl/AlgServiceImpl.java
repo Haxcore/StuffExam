@@ -43,7 +43,12 @@ public class AlgServiceImpl implements IAlgService {
     @Override
     public void fileUpload(List<File> files) {
         try {
-            final HttpResponse httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]));
+            final HttpResponse httpResponse;
+            try {
+                httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]));
+            } catch (Exception e) {
+                throw new ServerException(ServerCodeMessage.serverError("算法上传文件服务器拒绝连接，请联系管理员"));
+            }
             if (httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
                 throw new Exception();
             }
@@ -69,7 +74,12 @@ public class AlgServiceImpl implements IAlgService {
         reqBody.put("subjective_num", questionTypeParseDTO.getSubjectiveNum());
         reqBody.put("file_list", filePaths.toArray(new Object[0]));
 
-        final HttpResponse response = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetExamPaperUrl(), reqBody);
+        final HttpResponse response;
+        try {
+            response = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetExamPaperUrl(), reqBody);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("请求算法数据服务器拒绝连接，请联系管理员"));
+        }
         if (response == null || response.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口调用失败，请联系管理员"));
         }

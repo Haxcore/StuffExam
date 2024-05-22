@@ -266,7 +266,12 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
      */
     private ScoreResponseDTO.Wrapper tryToGetScoreAnswerId(Map<String, Object> finalArgs) {
         final ScoreResponseDTO.Wrapper wrapper = new ScoreResponseDTO.Wrapper();
-        final HttpResponse httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryExamResult(), finalArgs);
+        final HttpResponse httpResponse;
+        try {
+            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryExamResult(), finalArgs);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("查询成绩服务器拒绝连接，请联系管理员"));
+        }
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             wrapper.setErrorMsg("考试结果获取失败，请联系管理员");
             return wrapper;
@@ -332,7 +337,12 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         final Map<String, Object> args = new HashMap<>();
         final String answerIdStr = CharSequenceUtil.format("{'examids':\"['{}']\"}", answerId);
         args.put("param", answerIdStr);
-        final HttpResponse httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryStepDetail(), args);
+        final HttpResponse httpResponse;
+        try {
+            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryStepDetail(), args);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("查询故障详情服务器拒绝连接，请联系管理员"));
+        }
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("获取操作详细步骤失败，请联系管理员"));
         }
