@@ -1,5 +1,6 @@
 package com.supcon.stuffexam.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.http.HttpResponse;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -20,6 +21,7 @@ import com.supcon.stuffexam.entity.FaultExamData;
 import com.supcon.stuffexam.mapper.FaultExamDataMapper;
 import com.supcon.stuffexam.service.IFaultDataService;
 import com.supcon.stuffexam.service.IFaultExamDataService;
+import com.supcon.system.base.entity.AutoIdEntity;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
@@ -28,6 +30,7 @@ import com.supcon.systemcommon.exception.code.ClientCodeMessage;
 import com.supcon.systemcommon.exception.code.ServerCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
+import com.supcon.validatecomponentchecker.common.utils.StringUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -37,6 +40,8 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -311,6 +316,17 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
     @Override
     public Page<FaultExamDataResp> queryPage(SupRequestBody<Map<String, String>> body, LoginInfoUserDTO loginInfoUserDTO) throws Exception {
         final List<FaultData> faultDataS = faultDataService.list();
+        final String examConfigIdStr = body.getData().get("examConfigId");
+        final Long examConfigIdLong = CommonUtil.toLong(examConfigIdStr);
+        if (examConfigIdLong != null) {
+            final List<FaultData> faultDataList = faultDataS.stream()
+                .filter(faultData -> examConfigIdLong.equals(faultData.getExamConfigId())).collect(Collectors.toList());
+            if (CollUtil.isNotEmpty(faultDataList)) {
+                final Set<Long> faultDataIds = faultDataList.stream()
+                    .map(AutoIdEntity::getId).collect(Collectors.toSet());
+                body.getData().put("faultDataId_in", CharSequenceUtil.join(StringUtil.COMMA, faultDataIds));
+            }
+        }
 //        if (AuthUtil.authCheck(loginInfoUserDTO, stuffExamYmlConfig.getIsEnableAuth())) {
         body.getData().put("testMan", loginInfoUserDTO.getUsername());
 //        }
