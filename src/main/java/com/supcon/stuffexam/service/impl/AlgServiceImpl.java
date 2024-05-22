@@ -42,13 +42,13 @@ public class AlgServiceImpl implements IAlgService {
 
     @Override
     public void fileUpload(List<File> files) {
+        final HttpResponse httpResponse;
         try {
-            final HttpResponse httpResponse;
-            try {
-                httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]));
-            } catch (Exception e) {
-                throw new ServerException(ServerCodeMessage.serverError("算法上传文件服务器拒绝连接，请联系管理员"));
-            }
+            httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]));
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("算法上传文件服务器拒绝连接，请联系管理员"));
+        }
+        try {
             if (httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
                 throw new Exception();
             }
