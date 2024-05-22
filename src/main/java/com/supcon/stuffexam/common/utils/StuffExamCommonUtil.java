@@ -1,7 +1,9 @@
 package com.supcon.stuffexam.common.utils;
 
+import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -21,6 +23,20 @@ public class StuffExamCommonUtil {
     public static <T> Boolean hasRetain(Set<T> s1, Set<T> s2) {
         s1.retainAll(s2);
         return !s1.isEmpty();
+    }
+
+    /**
+     * 判断题数是否合法
+     * @param questionTypes
+     * @return
+     */
+    public static boolean isQuestionNumValid(String questionTypes) {
+        final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(questionTypes);
+        int totalQuestionNum = 0;
+        for (QuestionTypeParseDTO.ScoreTypeNumDTO scoreTypeNumDTO : scoreTypeNumDTOS) {
+            totalQuestionNum += scoreTypeNumDTO.getNum();
+        }
+        return totalQuestionNum >= 1 && totalQuestionNum <= 100;
     }
 
 //    /**

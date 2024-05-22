@@ -1,5 +1,6 @@
 package com.supcon.stuffexam.dto.examconfig;
 
+import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
 import com.supcon.stuffexam.common.utils.stuffexamvalidateutil.ExamConfigValidateUtil;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -48,8 +49,16 @@ public class ExamConfigCreateReq implements Serializable {
     @Length(max = 1024, message = "{考试对象(最大1024字符)}：{}")
     private String testObjects;
 
-    @AssertTrue(message = "{questionTypes格式不合法}")
+    @AssertTrue(message = "questionTypes格式不合法")
     public boolean isQuestionTypesValid() {
         return ExamConfigValidateUtil.isQuestionTypesValid(questionTypes);
+    }
+
+    @AssertTrue(message = "题目总数至少1题且不能超过100题")
+    public boolean isQuestionNumValid() {
+        if (isQuestionTypesValid()) {
+            return StuffExamCommonUtil.isQuestionNumValid(questionTypes);
+        }
+        return true;
     }
 }
