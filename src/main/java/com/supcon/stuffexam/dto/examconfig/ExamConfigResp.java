@@ -57,6 +57,9 @@ public class ExamConfigResp extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "算法返回结果(无答案的)")
     private String algResult;
 
+    @ApiModelProperty(value = "算法返回结果")
+    private String algTaskId;
+
     @ApiModelProperty(value = "总题数")
     private Integer totalQuestionNum;
 

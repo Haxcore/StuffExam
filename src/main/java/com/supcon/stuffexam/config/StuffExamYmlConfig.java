@@ -32,6 +32,12 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.alg.url.get-exam-paper}")
     private String getExamPaperUrl;
 
+    @Value(value = "${stuff-exam-app.alg.url.get-task-status.path}")
+    private String getTaskStatusUrl;
+
+    @Value(value = "${stuff-exam-app.alg.url.get-task-status.batch-size:4}")
+    private Integer taskStatusBatchSize;
+
     @Value(value = "${stuff-exam-app.auth.enable:false}")
     private Boolean isEnableAuth;
 

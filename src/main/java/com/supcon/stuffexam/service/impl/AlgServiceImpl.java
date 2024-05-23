@@ -1,7 +1,7 @@
 package com.supcon.stuffexam.service.impl;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.TypeReference;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
@@ -9,7 +9,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
 import com.supcon.stuffexam.common.utils.StuffExamRequestUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
-import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
+import com.supcon.stuffexam.dto.alg.AlgGetExamPaperResponseDTO;
 import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.service.IAlgService;
@@ -78,25 +78,26 @@ public class AlgServiceImpl implements IAlgService {
         try {
             response = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetExamPaperUrl(), reqBody);
         } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("请求算法数据服务器拒绝连接，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("发送算法生成题目信号服务器拒绝连接，请联系管理员"));
         }
         if (response == null || response.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口调用失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("发送算法生成题目信号接口调用失败，请联系管理员"));
         }
-        final AlgResultResponseDTO algResultResponseDTO;
+        final AlgGetExamPaperResponseDTO algGetExamPaperResponseDTO;
         try {
-            algResultResponseDTO = JSONUtil.toBean(response.body(), new TypeReference<AlgResultResponseDTO>() {
+            algGetExamPaperResponseDTO = JSONUtil.toBean(response.body(), new TypeReference<AlgGetExamPaperResponseDTO>() {
             }, false);
         } catch (Exception e) {
-            log.error("解析算法返回数据失败，", e);
-            throw new ServerException(ServerCodeMessage.serverError("解析算法返回数据失败，请联系管理员"));
+            log.error("解析算法生成题目信号接口返回数据失败，", e);
+            throw new ServerException(ServerCodeMessage.serverError("解析算法生成题目信号接口返回数据失败，请联系管理员"));
         }
-        if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algResultResponseDTO.getCode())) {
-            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回失败，请联系管理员"));
+        if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algGetExamPaperResponseDTO.getCode())) {
+            // 目前不处理这里的异常，因为会影响展示
+            throw new ServerException(ServerCodeMessage.serverError("发送算法生成题目信号接口返回码异常，请联系管理员"));
         }
-        if (CollUtil.isEmpty(algResultResponseDTO.getData())) {
-            log.warn("生成算法数据是获取到的算法返回AlgResultResponseDTO的数据为空，ExamConfig:{}，AlgResultResponseDTO：{},reqBody:{}", examConfig, algResultResponseDTO, reqBody);
+        if (CharSequenceUtil.isBlank(algGetExamPaperResponseDTO.getTaskId())) {
+            throw new ServerException(ServerCodeMessage.serverError("发送算法生成题目信号接口返回taskId为空，请联系管理员"));
         }
-        examConfig.setAlgResult(response.body());
+        examConfig.setAlgTaskId(algGetExamPaperResponseDTO.getTaskId());
     }
 }
