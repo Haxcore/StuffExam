@@ -52,4 +52,7 @@ public class ExamConfigQueryReq implements Serializable {
     @ApiModelProperty(value = "算法返回结果")
     private String algResult;
 
+    @ApiModelProperty(value = "算法返回结果")
+    private String algTaskId;
+
 }

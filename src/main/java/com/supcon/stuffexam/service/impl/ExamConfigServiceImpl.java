@@ -1,22 +1,24 @@
 package com.supcon.stuffexam.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.lang.TypeReference;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.http.HttpResponse;
+import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.ExamStateEnum;
 import com.supcon.stuffexam.common.enums.ExamTypeEnum;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
-import com.supcon.stuffexam.common.utils.AuthUtil;
-import com.supcon.stuffexam.common.utils.ExamConfigRespCommonMethodUtil;
-import com.supcon.stuffexam.common.utils.FileUtil;
-import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
+import com.supcon.stuffexam.common.utils.*;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.convert.faultdata.FaultDataConvert;
+import com.supcon.stuffexam.dto.alg.AlgGetTaskStatusResponseDTO;
 import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
+import com.supcon.stuffexam.dto.alg.QuestionDTO;
 import com.supcon.stuffexam.dto.alg.QuestionResponseDTO;
 import com.supcon.stuffexam.dto.common.IdDTO;
 import com.supcon.stuffexam.dto.examconfig.*;
@@ -32,7 +34,9 @@ import com.supcon.system.base.entity.AutoIdEntity;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemcommon.exception.ClientException;
+import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
+import com.supcon.systemcommon.exception.code.ServerCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoRoleDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
@@ -41,15 +45,13 @@ import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.Update
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
 import com.supcon.validatecomponentchecker.common.utils.StringUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
@@ -64,6 +66,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, ExamConfig> implements IExamConfigService {
 
     private final ExamConfigMapper examConfigMapper;
@@ -102,7 +105,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     public Long saveObj(MultipartFile[] files, @SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq) {
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigCreateReq);
         examConfig.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
-        examConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState()); // TODO
+        examConfig.setTestState(ExamStateEnum.GENERATING.getState());
         updateFiles(examConfig, files);
         examConfigMapper.insert(examConfig);
         return examConfig.getId();
@@ -129,10 +132,10 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         if (Boolean.TRUE.equals(examConfigUpdateReq.getIsUpdateFiles()) &&
             ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
             updateFiles(byId, files);
+            byId.setTestState(ExamStateEnum.GENERATING.getState());
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
                 .collect(Collectors.toList())));
         }
-//        byId.setTestState(ExamStateEnum.GENERATING.getState()); TODO
         return examConfigMapper.updateById(byId) > 0;
     }
 
@@ -156,9 +159,9 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         // 请求算法数据
         final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(fileDTOStr);
         algService.fileUpload(FileUtil.toTempFile(files));
+        examConfig.setFileList(fileDTOStr);
         algService.getExamPaper(examConfig, fileDTOS.stream().map(FileDTO::getName)
             .collect(Collectors.toList()));
-        examConfig.setFileList(fileDTOStr);
     }
 
     /**
@@ -239,16 +242,117 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     @Override
     public Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body) throws Exception {
-        // TODO 刷新考试配置生成状态
-
         final Page<ExamConfigResp> examConfigRespPage = (Page<ExamConfigResp>) super.pageAutoQuery(body).convert(ExamConfigConvert.INSTANCE::convert);
-        examConfigRespPage.getRecords().forEach(examConfigResp -> {
+        final List<ExamConfigResp> records = examConfigRespPage.getRecords();
+
+        final List<ExamConfigResp> generatingExamConfigRespS = records.stream()
+            .filter(examConfigResp -> ExamStateEnum.GENERATING.getState().equals(examConfigResp.getTestState()) &&
+                CharSequenceUtil.isNotBlank(examConfigResp.getAlgTaskId())) // 有校验，taskId不可能为空
+            .collect(Collectors.toList());
+        final List<ExamConfig> updatingExamConfigS = new ArrayList<>();
+        // 是否成功更新算法数据
+        boolean updateSuccess = false;
+        if (CollUtil.isNotEmpty(generatingExamConfigRespS)) {
+            // 计算总批次数
+            final int totalBatchNum = StuffExamCommonUtil.calcTotalBatchNum(generatingExamConfigRespS.size(), stuffExamYmlConfig.getTaskStatusBatchSize());
+            for (int batchIdx = 0; batchIdx < totalBatchNum; ++batchIdx) {
+                final List<ExamConfigResp> partitionExamConfigRespS = StuffExamCommonUtil.partition(generatingExamConfigRespS, batchIdx, stuffExamYmlConfig.getTaskStatusBatchSize());
+                final List<ExamConfig> examConfigs = batchReqTaskStatus(partitionExamConfigRespS);
+                if (CollUtil.isNotEmpty(examConfigs)) {
+                    updatingExamConfigS.addAll(examConfigs);
+                }
+            }
+            if (CollUtil.isNotEmpty(updatingExamConfigS)) {
+                updateSuccess = super.updateBatchById(updatingExamConfigS);
+                if (!updateSuccess) {
+                    log.error("pageAuth更新ExamConfig列表失败,updatingExamConfigS:{}", updatingExamConfigS);
+                }
+            }
+        }
+
+        boolean finalUpdateSuccess = updateSuccess;
+        records.forEach(examConfigResp -> {
             ExamConfigRespCommonMethodUtil.fillExamConfigResp(examConfigResp);
             final ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
             examConfigResp.setTotalQuestionNum(QuestionTypeParseDTO.totalQuestionNum(examConfig));
             examConfigResp.setTotalScore(QuestionTypeParseDTO.totalScore(examConfig));
+            if (finalUpdateSuccess) {
+                updatingExamConfigS.stream().filter(updatingExamConfig -> updatingExamConfig.getId().equals(examConfigResp.getId()))
+                    .findFirst().ifPresent(updatingExamConfig -> {
+                    // 更新algRes以及testState
+                    examConfigResp.setAlgResult(updatingExamConfig.getAlgResult());
+                    examConfigResp.setTestState(updatingExamConfig.getTestState());
+                });
+            }
         });
         return examConfigRespPage;
+    }
+
+    /**
+     * 批处理请求算法生成数据
+     */
+    private List<ExamConfig> batchReqTaskStatus(List<ExamConfigResp> examConfigRespS) {
+        // 生成完毕的ExamConfig列表
+        final List<ExamConfig> updatingExamConfigList = new ArrayList<>();
+
+        final List<String> generatingExamConfigRespAlgTaskIdS = examConfigRespS.stream()
+            .map(ExamConfigResp::getAlgTaskId).collect(Collectors.toList());
+        final Map<String, Object> args = new HashMap<>();
+        args.put("task_ids", generatingExamConfigRespAlgTaskIdS);
+        final HttpResponse httpResponse;
+        try {
+            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetTaskStatusUrl(), args);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("请求算法数据服务器拒绝连接，请联系管理员"));
+        }
+        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
+            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口调用失败，请联系管理员"));
+        }
+        final AlgGetTaskStatusResponseDTO algGetTaskStatusResponseDTO;
+        try {
+            algGetTaskStatusResponseDTO = JSONUtil.toBean(httpResponse.body(), new TypeReference<AlgGetTaskStatusResponseDTO>() {
+            }, false);
+        } catch (Exception e) {
+            log.error("解析算法返回数据失败，", e);
+            throw new ServerException(ServerCodeMessage.serverError("解析算法返回数据失败，请联系管理员"));
+        }
+        if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algGetTaskStatusResponseDTO.getCode())) {
+            // 目前不处理这里的异常，因为会影响展示
+//            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回码异常，请联系管理员"));
+            log.error("获取算法数据接口返回码异常,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigRespS.stream()
+                .map(AutoIdEntity::getId).collect(Collectors.toList()), args, httpResponse.body());
+        }
+        final List<Long> stillGeneratingExamConfigIdS = new ArrayList<>();
+        if (CollUtil.isEmpty(algGetTaskStatusResponseDTO.getData())) {
+            // 目前不处理这里的异常，因为会影响展示
+//            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回空数据，请联系管理员"));
+            final List<Long> examConfigIdS = examConfigRespS.stream()
+                .map(AutoIdEntity::getId).collect(Collectors.toList());
+            log.error("获取算法数据接口返回空数据,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigIdS, args, httpResponse.body());
+            stillGeneratingExamConfigIdS.addAll(examConfigIdS);
+        } else {
+            for (int i = 0; i < examConfigRespS.size(); ++i) {
+                final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigRespS.get(i));
+                final List<QuestionDTO> questionDTOS = algGetTaskStatusResponseDTO.getData().get(i);
+                if (CollUtil.isNotEmpty(questionDTOS)) {
+                    // 说明生成完毕了
+                    final AlgResultResponseDTO algResultResponseDTO = new AlgResultResponseDTO();
+                    algResultResponseDTO.setCode(StuffExamCommonUtil.ALG_SUCCESS);
+                    algResultResponseDTO.setMsg("success");
+                    algResultResponseDTO.setData(questionDTOS);
+                    convertExamConfig.setAlgResult(JSON.toJSONString(algResultResponseDTO));
+                    convertExamConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
+                    updatingExamConfigList.add(convertExamConfig);
+                } else {
+                    stillGeneratingExamConfigIdS.add(convertExamConfig.getId());
+                }
+            }
+        }
+        if (CollUtil.isNotEmpty(stillGeneratingExamConfigIdS)) {
+            log.warn("ExamConfigIdS:{}仍然在生成中，请求taskId列表大小：{}，接口返回data列表大小：{}", stillGeneratingExamConfigIdS,
+                examConfigRespS.size(), algGetTaskStatusResponseDTO.getData().size());
+        }
+        return updatingExamConfigList;
     }
 
     @Override
@@ -261,7 +365,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             throw new ClientException(ClientCodeMessage.userParameterError("非知识型考试无法重新生成试题"));
         }
         updateExam(byId);
-//        byId.setTestState(ExamStateEnum.GENERATING.getState()); TODO
+        byId.setTestState(ExamStateEnum.GENERATING.getState());
         return examConfigMapper.updateById(byId) > 0;
     }
 

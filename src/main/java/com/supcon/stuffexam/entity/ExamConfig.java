@@ -61,6 +61,9 @@ public class ExamConfig extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "算法返回结果")
     private String algResult;
 
+    @ApiModelProperty(value = "算法返回结果")
+    private String algTaskId;
+
     @ApiModelProperty(value = "逻辑删除标志位")
     @TableLogic
     private Integer delFlag;

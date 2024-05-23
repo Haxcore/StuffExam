@@ -1,8 +1,10 @@
 package com.supcon.stuffexam.common.utils;
 
+import cn.hutool.core.collection.CollUtil;
 import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -37,6 +39,42 @@ public class StuffExamCommonUtil {
             totalQuestionNum += scoreTypeNumDTO.getNum();
         }
         return totalQuestionNum >= 1 && totalQuestionNum <= 100;
+    }
+
+    /**
+     * 截取第skipBatch批次的数据
+     * @param originList 原数组
+     * @param skipBatch 跳过若干批次
+     * @param batchSize 批次大小
+     * @param <T>
+     * @return
+     */
+    public static <T> List<T> partition(List<T> originList, int skipBatch, int batchSize) {
+        final List<T> resList = new ArrayList<>();
+        if (CollUtil.isNotEmpty(originList)) {
+            int startIdx = skipBatch * batchSize;
+            int endIdx = startIdx + batchSize;
+            while (startIdx < endIdx && startIdx < originList.size()) {
+                resList.add(originList.get(startIdx));
+                ++startIdx;
+            }
+        }
+        return resList;
+    }
+
+    /**
+     * 计算总批次数
+     * @param listSize 列表大小
+     * @param batchSize 单批次大小
+     * @return
+     */
+    public static int calcTotalBatchNum(int listSize, int batchSize) {
+        int x = listSize / batchSize;
+        final int m = listSize % batchSize;
+        if (m != 0) {
+            x += 1;
+        }
+        return x;
     }
 
 //    /**

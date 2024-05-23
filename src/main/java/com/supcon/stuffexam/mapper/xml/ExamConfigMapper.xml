@@ -23,6 +23,7 @@
             <result column="test_objects" property="testObjects"/>
         <result column="test_state" property="testState"/>
         <result column="alg_result" property="algResult"/>
+        <result column="alg_task_id" property="algTaskId"/>
             <result column="del_flag" property="delFlag"/>
     </resultMap>
 
@@ -33,6 +34,6 @@
             update_time,
             create_by,
             update_by,
-        exam_name, exam_type, dt_flow_id, question_types, file_list, pass_mark, time_limit, test_objects, test_state, alg_result, del_flag
+        exam_name, exam_type, dt_flow_id, question_types, file_list, pass_mark, time_limit, test_objects, test_state, alg_result, alg_task_id, del_flag
     </sql>
 </mapper>
