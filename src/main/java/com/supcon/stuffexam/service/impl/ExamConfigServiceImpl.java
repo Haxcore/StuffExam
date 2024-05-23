@@ -316,35 +316,38 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             log.error("解析算法返回数据失败，", e);
             throw new ServerException(ServerCodeMessage.serverError("解析算法返回数据失败，请联系管理员"));
         }
+        final List<Long> stillGeneratingExamConfigIdS = new ArrayList<>();
         if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algGetTaskStatusResponseDTO.getCode())) {
             // 目前不处理这里的异常，因为会影响展示
 //            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回码异常，请联系管理员"));
-            log.error("获取算法数据接口返回码异常,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigRespS.stream()
-                .map(AutoIdEntity::getId).collect(Collectors.toList()), args, httpResponse.body());
-        }
-        final List<Long> stillGeneratingExamConfigIdS = new ArrayList<>();
-        if (CollUtil.isEmpty(algGetTaskStatusResponseDTO.getData())) {
-            // 目前不处理这里的异常，因为会影响展示
-//            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回空数据，请联系管理员"));
             final List<Long> examConfigIdS = examConfigRespS.stream()
                 .map(AutoIdEntity::getId).collect(Collectors.toList());
-            log.error("获取算法数据接口返回空数据,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigIdS, args, httpResponse.body());
+            log.error("获取算法数据接口返回码异常,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigIdS, args, httpResponse.body());
             stillGeneratingExamConfigIdS.addAll(examConfigIdS);
         } else {
-            for (int i = 0; i < examConfigRespS.size(); ++i) {
-                final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigRespS.get(i));
-                final List<QuestionDTO> questionDTOS = algGetTaskStatusResponseDTO.getData().get(i);
-                if (CollUtil.isNotEmpty(questionDTOS)) {
-                    // 说明生成完毕了
-                    final AlgResultResponseDTO algResultResponseDTO = new AlgResultResponseDTO();
-                    algResultResponseDTO.setCode(StuffExamCommonUtil.ALG_SUCCESS);
-                    algResultResponseDTO.setMsg("success");
-                    algResultResponseDTO.setData(questionDTOS);
-                    convertExamConfig.setAlgResult(JSON.toJSONString(algResultResponseDTO));
-                    convertExamConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
-                    updatingExamConfigList.add(convertExamConfig);
-                } else {
-                    stillGeneratingExamConfigIdS.add(convertExamConfig.getId());
+            if (CollUtil.isEmpty(algGetTaskStatusResponseDTO.getData())) {
+                // 目前不处理这里的异常，因为会影响展示
+//            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回空数据，请联系管理员"));
+                final List<Long> examConfigIdS = examConfigRespS.stream()
+                    .map(AutoIdEntity::getId).collect(Collectors.toList());
+                log.error("获取算法数据接口返回空数据,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigIdS, args, httpResponse.body());
+                stillGeneratingExamConfigIdS.addAll(examConfigIdS);
+            } else {
+                for (int i = 0; i < examConfigRespS.size(); ++i) {
+                    final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigRespS.get(i));
+                    final List<QuestionDTO> questionDTOS = algGetTaskStatusResponseDTO.getData().get(i);
+                    if (CollUtil.isNotEmpty(questionDTOS)) {
+                        // 说明生成完毕了
+                        final AlgResultResponseDTO algResultResponseDTO = new AlgResultResponseDTO();
+                        algResultResponseDTO.setCode(StuffExamCommonUtil.ALG_SUCCESS);
+                        algResultResponseDTO.setMsg("success");
+                        algResultResponseDTO.setData(questionDTOS);
+                        convertExamConfig.setAlgResult(JSON.toJSONString(algResultResponseDTO));
+                        convertExamConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
+                        updatingExamConfigList.add(convertExamConfig);
+                    } else {
+                        stillGeneratingExamConfigIdS.add(convertExamConfig.getId());
+                    }
                 }
             }
         }
