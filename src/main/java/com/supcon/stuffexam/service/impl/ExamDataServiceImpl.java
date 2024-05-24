@@ -347,15 +347,11 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             testManAnswerArray.size() != trueAnswerArray.size()) {
             return false;
         }
-        for (Object obj : testManAnswerArray) {
-            boolean findTrueAns = false;
-            for (Object trueAnsObj : trueAnswerArray) {
-                if (obj.equals(trueAnsObj)) {
-                    findTrueAns = true;
-                    break;
-                }
-            }
-            if (!findTrueAns) {
+        int length = testManAnswerArray.size();
+        for (int i = 0; i < length; ++i) {
+            final Object obj = testManAnswerArray.get(i);
+            final Object trueAnsObj = trueAnswerArray.get(i);
+            if (!obj.equals(trueAnsObj)) {
                 return false;
             }
         }
