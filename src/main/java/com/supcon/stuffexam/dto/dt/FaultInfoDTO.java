@@ -44,7 +44,7 @@ public class FaultInfoDTO implements Serializable {
             return JSON.parseObject(str, FaultInfoDTO.class);
         } catch (Exception e) {
             log.error("故障信息解析失败，", e);
-            throw new ServerException(ServerCodeMessage.serverError("故障信息解析失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.faultExtractFailed"));
         }
     }
 }

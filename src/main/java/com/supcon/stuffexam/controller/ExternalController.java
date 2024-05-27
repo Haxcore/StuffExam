@@ -56,7 +56,7 @@ public class ExternalController extends BasicController {
     public SupResult<List<UmsRoleVO>> queryRoleList() throws BlockException {
         final SupResult<MpPage<UmsRoleVO>> mpPageSupResult = systemManagerFeign.queryRolePage(SupRequestBody.allPageData(new HashMap<>()));
         if (Boolean.FALSE.equals(mpPageSupResult.getSuccess())) {
-            throw new ServerException(ServerCodeMessage.serverError("调用角色列表失败"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.roleListFailed"));
         }
         return data(mpPageSupResult.getContent().getRecords());
     }

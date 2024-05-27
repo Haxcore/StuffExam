@@ -54,8 +54,6 @@ public class ExamConfigController extends BasicController {
 
     private final StuffExamYmlConfig stuffExamYmlConfig;
 
-    private static final String NO_PERMIT = "没有操作权限";
-
     /**
      * <p>Title:多功能查询分页</p>
      *
@@ -85,7 +83,7 @@ public class ExamConfigController extends BasicController {
     public SupResult<Page<ExamConfigResp>> pageAuth(@Valid @RequestBody SupRequestBody<Map<String, String>> body) throws Exception{
         if (AuthUtil.isNeedAuthCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求pageAuth，返回空数据");
-            throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.noPermission"));
         }
         return data(examConfigService.queryPageAuth(body));
     }
@@ -181,7 +179,7 @@ public class ExamConfigController extends BasicController {
     public SupResult<Boolean> publish(@PathVariable("id") Long id){
         if (AuthUtil.isNeedAuthCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求publish/{id}，返回空数据");
-            throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.noPermission"));
         }
         LambdaUpdateWrapper<ExamConfig> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         lambdaUpdateWrapper.eq(ExamConfig::getId, id).set(ExamConfig::getTestState, ExamStateEnum.PUBLISHED.getState());
@@ -201,7 +199,7 @@ public class ExamConfigController extends BasicController {
     public SupResult<Boolean> unPublish(@PathVariable("id") Long id){
         if (AuthUtil.isNeedAuthCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求unPublish/{id}，返回空数据");
-            throw new ServerException(ServerCodeMessage.serverError(NO_PERMIT));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.noPermission"));
         }
         LambdaUpdateWrapper<ExamConfig> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         lambdaUpdateWrapper.eq(ExamConfig::getId, id).set(ExamConfig::getTestState, ExamStateEnum.TOBE_PUBLISHED.getState());
