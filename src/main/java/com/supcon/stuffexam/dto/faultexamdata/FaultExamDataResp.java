@@ -42,4 +42,19 @@ public class FaultExamDataResp extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "故障名")
     private String faultDataName;
 
+    @ApiModelProperty(value = "考试配置表id")
+    private Long examConfigId;
+
+    @ApiModelProperty(value = "故障数据", example = "故障数据")
+    private String faultInfo;
+
+    @ApiModelProperty(value = "是否显示帮助，0-不展示，1-展示")
+    private Boolean isShowHelp;
+
+    @ApiModelProperty(value = "考试限时（min）")
+    private Integer timeLimit;
+
+    @ApiModelProperty(value = "分值权重")
+    private BigDecimal scoreWeight;
+
 }

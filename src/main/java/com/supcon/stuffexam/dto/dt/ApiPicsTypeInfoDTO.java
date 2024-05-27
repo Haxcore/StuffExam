@@ -30,7 +30,7 @@ public class ApiPicsTypeInfoDTO implements Serializable {
             return JSON.parseObject(str, ApiPicsTypeInfoDTO.class);
         } catch (Exception e) {
             log.error("流程图信息解析失败，", e);
-            throw new ServerException(ServerCodeMessage.serverError("流程图信息解析失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.flowChartExtractFailed"));
         }
     }
 }

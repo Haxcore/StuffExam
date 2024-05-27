@@ -179,14 +179,14 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     @Override
     public boolean removeObjs(List<Long> ids) {
         if (ids.size() > 1) {
-            throw new ClientException(ClientCodeMessage.userParameterError("一次只能删除一个考试配置"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.onlyOneConfigCanBeDeletedAtATime"));
         }
         final ExamConfig examConfig = super.getById(ids.get(0));
         if (examConfig == null) {
-            throw new ClientException(ClientCodeMessage.userParameterError("该考试配置不存在"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.configDoesNotExist"));
         }
         if (ExamStateEnum.PUBLISHED.getState().equals(examConfig.getTestState())) {
-            throw new ClientException(ClientCodeMessage.userParameterError("已发布的考试配置无法删除"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.publishedConfigCannotBeDeleted"));
         }
         if (ExamTypeEnum.ACKNOWLEDGE.getType().equals(examConfig.getExamType())) {
             final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(examConfig.getFileList());
@@ -303,10 +303,10 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         try {
             httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetTaskStatusUrl(), args);
         } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("请求算法数据服务器拒绝连接，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.requestAlgResultButServerRefused"));
         }
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口调用失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryAlgResultApiFailed"));
         }
         final AlgGetTaskStatusResponseDTO algGetTaskStatusResponseDTO;
         try {
@@ -314,7 +314,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             }, false);
         } catch (Exception e) {
             log.error("解析算法返回数据失败，", e);
-            throw new ServerException(ServerCodeMessage.serverError("解析算法返回数据失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algResultExtractFailed"));
         }
         final List<Long> stillGeneratingExamConfigIdS = new ArrayList<>();
         if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algGetTaskStatusResponseDTO.getCode())) {
@@ -362,10 +362,10 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     public Boolean regenerate(IdDTO idDTO) {
         final ExamConfig byId = super.getById(idDTO.getId());
         if (byId == null) {
-            throw new ClientException(ClientCodeMessage.userParameterError("该考试配置不存在"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.configDoesNotExist"));
         }
         if (!ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
-            throw new ClientException(ClientCodeMessage.userParameterError("非知识型考试无法重新生成试题"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.cannotRegenerate"));
         }
         updateExam(byId);
         byId.setTestState(ExamStateEnum.GENERATING.getState());

@@ -208,7 +208,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         // 提交试卷的时候先结束考试
         faultDataService.endExam(faultDataIdExamUUIdDTO.getUuid());
 
-        final FaultData existFaultData = CommonUtil.tryGetById(faultDataService, faultDataIdExamUUIdDTO.getFaultDataId(), "该故障信息不存在");
+        final FaultData existFaultData = CommonUtil.tryGetById(faultDataService, faultDataIdExamUUIdDTO.getFaultDataId(), "stuff-exam.faultDataDoesNotExist");
 
         // 查询该考生所有的考试记录
         List<FaultExamData> faultExamDataS = super.list(Wrappers.lambdaQuery(FaultExamData.class)
@@ -335,6 +335,11 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
             .findFirst().ifPresent(faultData -> {
                 final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(faultData.getFaultInfo());
                 faultExamDataResp.setFaultDataName(faultInfoDTO.getName());
+                faultExamDataResp.setExamConfigId(faultData.getExamConfigId());
+                faultExamDataResp.setFaultInfo(faultData.getFaultInfo());
+                faultExamDataResp.setIsShowHelp(faultData.getIsShowHelp());
+                faultExamDataResp.setTimeLimit(faultData.getTimeLimit());
+                faultExamDataResp.setScoreWeight(faultData.getScoreWeight());
             }));
         return faultExamDataRespPage;
     }

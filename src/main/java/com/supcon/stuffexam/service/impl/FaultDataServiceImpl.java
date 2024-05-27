@@ -204,7 +204,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
 
     @Override
     public String startExam(Long id) {
-        final FaultData faultData = CommonUtil.tryGetById(this, id, "该故障考试不存在");
+        final FaultData faultData = CommonUtil.tryGetById(this, id, "stuff-exam.faultDataDoesNotExist");
         final String projectName = stuffExamYmlConfig.getProjectName();
         final String uuid = UUID.randomUUID().toString().replace("-", "");
         // 开始考试
@@ -242,7 +242,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
 
     @Override
     public String queryHint(Long id) {
-        final FaultData faultData = CommonUtil.tryGetById(this, id, "该故障配置不存在");
+        final FaultData faultData = CommonUtil.tryGetById(this, id, "stuff-exam.faultDataDoesNotExist");
         final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(faultData.getFaultInfo());
         if (Boolean.TRUE.equals(faultData.getIsShowHelp())) {
             return faultInfoDTO.getDesc();
@@ -253,7 +253,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
 
     @Override
     public List<FaultExamDataToDoResp> pageToDoExam(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO, LoginInfoDTO loginInfoDTO) {
-        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, examConfigId, "该考试配置不存在");
+        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, examConfigId, "stuff-exam.configDoesNotExist");
         if (!ExamStateEnum.PUBLISHED.getState().equals(examConfig.getTestState())) {
             log.error("未发布试题无法查看故障考试");
             return Collections.emptyList();

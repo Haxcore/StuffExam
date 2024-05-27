@@ -117,7 +117,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         // 计算分数
         final ExamConfig examConfig = examConfigService.getById(examDataCreateReq.getExamConfigId());
         if (examConfig == null) {
-            throw new ClientException(ClientCodeMessage.userParameterError("该试题不存在，请联系管理员"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.configDoesNotExist"));
         }
         final AlgResultResponseDTO algResultResponseDTO = ExamConfigRespCommonMethodUtil.queryAnswer(examConfig.getAlgResult());
         final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
@@ -156,7 +156,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     @Override
     public Long calcOperateTotal(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO) {
-        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, examConfigId, "该考试配置不存在");
+        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, examConfigId, "stuff-exam.configDoesNotExist");
 
         final List<FaultData> faultDataS = faultDataService.list(Wrappers.lambdaQuery(FaultData.class)
             .eq(FaultData::getExamConfigId, examConfigId));
@@ -310,14 +310,14 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             try {
                 httpResponse = StuffExamRequestUtil.json(getMarkUrl, argsMap);
             } catch (Exception e) {
-                throw new ServerException(ServerCodeMessage.serverError("算法查询主观题分数服务器拒绝连接，请联系管理员"));
+                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algQuerySubjectiveScoreButServerRefused"));
             }
             if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-                throw new ServerException(ServerCodeMessage.serverError("查询主观题分数接口调用失败，请联系管理员"));
+                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.querySubjectiveScoreApiFailed"));
             }
             final SubjectiveScoreResponseDTO subjectiveScoreResponseDTO = SubjectiveScoreResponseDTO.toSubjectiveScoreResponseDTO(httpResponse.body());
             if (!String.valueOf(StuffExamCommonUtil.ALG_SUCCESS).equals(subjectiveScoreResponseDTO.getCode())) {
-                throw new ServerException(ServerCodeMessage.serverError("查询主观题分数失败，请联系管理员"));
+                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.querySubjectiveScoreFailed"));
             }
             if (CollUtil.isNotEmpty(subjectiveScoreResponseDTO.getData())) {
                 log.warn("获取主观题得分：{}", subjectiveScoreResponseDTO);
@@ -391,15 +391,15 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     @Override
     public ExamConfigRespExamDataResp pageExamAnswer(Long id, LoginInfoUserDTO loginInfoUserDTO) {
-        final ExamData byId = CommonUtil.tryGetById(this, id, "考试记录不存在，请先参加考试");
+        final ExamData byId = CommonUtil.tryGetById(this, id, "stuff-exam.examDataDoesNotExist");
         if (!ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
-            throw new ClientException(ClientCodeMessage.userParameterError("无法查询非知识考试的试题答案"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.cannotQueryNonKnowledgeExamAnswer"));
         }
         if (!AuthUtil.hasAuth(byId.getTestMan(), loginInfoUserDTO)) {
             // 需要过滤自己的，如果不是自己的直接报错
-            throw new ClientException(ClientCodeMessage.userParameterError("无法查看其他考生的相关内容"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.cannotQueryOtherPersonInfo"));
         }
-        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, byId.getExamConfigId(), "考试配置不存在");
+        final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, byId.getExamConfigId(), "stuff-exam.configDoesNotExist");
         final ExamConfigResp examConfigResp = ExamConfigConvert.INSTANCE.convert(examConfig);
         ExamConfigRespCommonMethodUtil.fillExamConfigResp(examConfigResp);
         examConfigResp.setTotalQuestionNum(QuestionTypeParseDTO.totalQuestionNum(examConfig));
