@@ -234,7 +234,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
             ++tryCount;
         }
         if (finalWrapper == null) {
-            throw new ServerException("考试结果信息获取失败，请联系管理员");
+            throw new ServerException("stuff-exam.queryExamResultInfoFailed");
         }
         if (!finalWrapper.isValid()) {
             throw new ServerException(ServerCodeMessage.serverError(finalWrapper.getErrorMsg()));
@@ -275,27 +275,27 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         try {
             httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryExamResult(), finalArgs);
         } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("查询成绩服务器拒绝连接，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryScoreButServerRefused"));
         }
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-            wrapper.setErrorMsg("考试结果获取失败，请联系管理员");
+            wrapper.setErrorMsg("stuff-exam.queryExamResultFailed");
             return wrapper;
         }
         final ScoreResponseDTO scoreResponseDTO;
         try {
             scoreResponseDTO = ScoreResponseDTO.toScoreResponseDTO(httpResponse.body());
         } catch (Exception e) {
-            wrapper.setErrorMsg("考试结果解析失败，请联系管理员");
+            wrapper.setErrorMsg("stuff-exam.examResultExtractFailed");
             return wrapper;
         }
         final BigDecimal score = scoreResponseDTO.score();
         if (score == null) {
-            wrapper.setErrorMsg("考试成绩为空，请联系管理员");
+            wrapper.setErrorMsg("stuff-exam.examResultEmpty");
             return wrapper;
         }
         final String answerId = scoreResponseDTO.answerId();
         if (CharSequenceUtil.isBlank(answerId)) {
-            wrapper.setErrorMsg("考试answerid为空，请联系管理员");
+            wrapper.setErrorMsg("stuff-exam.examAnswerIdBlank");
             return wrapper;
         }
         wrapper.setScoreResponseDTO(scoreResponseDTO);
@@ -346,13 +346,13 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
 
     @Override
     public String queryExamDetail(Long id, LoginInfoUserDTO loginInfoUserDTO) {
-        final FaultExamData faultExamData = CommonUtil.tryGetById(this, id, "考试记录不存在，请先参加考试");
+        final FaultExamData faultExamData = CommonUtil.tryGetById(this, id, "stuff-exam.faultExamDataDoesNotExist");
         if (!AuthUtil.hasAuth(faultExamData.getTestMan(), loginInfoUserDTO)) {
-            throw new ClientException(ClientCodeMessage.userParameterError("无权限查看详细步骤"));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.noPermissionQueryDetail"));
         }
         final String answerId = faultExamData.getAnswerId();
         if (CharSequenceUtil.isBlank(answerId)) {
-            throw new ServerException(ServerCodeMessage.serverError("考试记录的answerid为空，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.examRecordAnswerIdBlank"));
         }
 //        final String adminToken = StuffExamCommonUtil.getAdminToken(stuffExamYmlConfig.getAdminTokenUrl(), stuffExamYmlConfig.getAdminTokenDefaultValue());
         final Map<String, Object> args = new HashMap<>();
@@ -362,10 +362,10 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         try {
             httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryStepDetail(), args);
         } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("查询故障详情服务器拒绝连接，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryFaultDetailButServerRefused"));
         }
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-            throw new ServerException(ServerCodeMessage.serverError("获取操作详细步骤失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryOperateDetailFailed"));
         }
         return httpResponse.body();
 

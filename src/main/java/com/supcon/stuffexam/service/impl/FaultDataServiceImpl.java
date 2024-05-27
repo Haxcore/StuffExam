@@ -27,6 +27,7 @@ import com.supcon.stuffexam.service.IFaultExamDataService;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
 import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ServerCodeMessage;
+import com.supcon.systemcomponent.i18n.utils.MessageUtil;
 import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoRoleDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
@@ -58,6 +59,8 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     private final FaultDataMapper faultDataMapper;
 
     private final StuffExamYmlConfig stuffExamYmlConfig;
+
+    private final MessageUtil messageUtil;
 
     private IFaultExamDataService faultExamDataService;
 
@@ -96,7 +99,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     @Override
     public void endExam(String uuid) {
         final String projectName = stuffExamYmlConfig.getProjectName();
-        startEndExam(uuid, projectName, 1, "结束考试");
+        startEndExam(uuid, projectName, 1, "stuff-exam.endExam");
     }
 
     /**
@@ -118,7 +121,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         try {
             response = StuffExamRequestUtil.json(startExamUrl, param);
         } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("请求{}服务器拒绝连接，请联系管理员", typeStr));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.requestSomeApiButServerRefused", messageUtil.get(typeStr)));
         }
         startExamPublishFaultResponseFailed(response, typeStr, "otsResult", "true");
 
@@ -156,10 +159,10 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         try {
             httpResponse = StuffExamRequestUtil.json(cloudQueryOTSDiagnoseUrl, body);
         } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("请求故障列表服务器拒绝连接，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryFaultListButServerRefused"));
         }
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-            throw new ServerException(ServerCodeMessage.serverError("故障列表信息请求失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryFaultListFailed"));
         }
         if (CharSequenceUtil.isNotBlank(httpResponse.body())) {
             try {
@@ -167,7 +170,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
                 return faultInfoResponseDTO.getData();
             } catch (Exception e) {
                 log.error("故障列表信息解析失败，", e);
-                throw new ServerException(ServerCodeMessage.serverError("故障列表信息解析失败,请联系管理员"));
+                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.faultListExtractFailed"));
             }
         }
         return Collections.emptyList();
@@ -180,10 +183,10 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         try {
             response = StuffExamRequestUtil.get(apiPicsTypeUrl);
         } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("请求流程图列表服务器拒绝连接，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryFlowChartListButServerRefused"));
         }
         if (response == null || response.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-            throw new ServerException(ServerCodeMessage.serverError("流程图列表请求失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryFlowChartListFailed"));
         }
         if (CharSequenceUtil.isNotBlank(response.body())) {
             try {
@@ -191,7 +194,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
                 return apiPicsTypeInfoResponseDTO.getData();
             } catch (Exception e) {
                 log.error("流程图列表信息解析失败，", e);
-                throw new ServerException(ServerCodeMessage.serverError("流程图列表信息解析失败,请联系管理员"));
+                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.flowChartListExtractFailed"));
             }
         }
         return Collections.emptyList();
@@ -208,7 +211,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         final String projectName = stuffExamYmlConfig.getProjectName();
         final String uuid = UUID.randomUUID().toString().replace("-", "");
         // 开始考试
-        startEndExam(uuid, projectName, faultData.getTimeLimit(), "开始考试");
+        startEndExam(uuid, projectName, faultData.getTimeLimit(), "stuff-exam.startExam");
 
         // 下发故障
         final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(faultData.getFaultInfo());
@@ -217,9 +220,9 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         try {
             publishFaultResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getPublishFaultUrl(), publishFaultArgsMap);
         } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("下发故障服务器拒绝连接，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.sendFaultButServerRefused"));
         }
-        startExamPublishFaultResponseFailed(publishFaultResponse, "下发故障", "result", "success");
+        startExamPublishFaultResponseFailed(publishFaultResponse, "stuff-exam.sendFault", "result", "success");
         return uuid;
     }
 
@@ -293,17 +296,17 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
      */
     private void startExamPublishFaultResponseFailed(HttpResponse httpResponse, String apiTypeStr, String key, String successValue) {
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
-            throw new ServerException(ServerCodeMessage.serverError(apiTypeStr + "失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.somethingFailed", messageUtil.get(apiTypeStr)));
         }
         final String result;
         try {
             result = SuccessResponseDTO.toSuccessResponseDTO(httpResponse.body()).getString(key);
         } catch (Exception e) {
             log.error("解析开始考试接口返回值失败,", e);
-            throw new ServerException(ServerCodeMessage.serverError(apiTypeStr + "接口解析失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError( "stuff-exam.apiFailed", messageUtil.get(apiTypeStr)));
         }
         if (!successValue.equals(result)) {
-            throw new ServerException(ServerCodeMessage.serverError(apiTypeStr + "失败，请联系管理员"));
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.somethingFailed", messageUtil.get(apiTypeStr)));
         }
     }
 
