@@ -39,11 +39,11 @@ public class MyFileServiceImpl implements IMyFileService {
     @Override
     public void isFileValid(MultipartFile[] files) {
         if (files == null || files.length == 0 || files.length > stuffExamYmlConfig.getFileLimit()) {
-            throw new ClientException(ClientCodeMessage.userParameterError("必须上传文件且文件个数不能超过{}个", stuffExamYmlConfig.getFileLimit()));
+            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.mustUploadFileAndFileNumCannotBeTooMany", stuffExamYmlConfig.getFileLimit()));
         }
         for (MultipartFile multipartFile : files) {
             if (multipartFile == null || multipartFile.isEmpty()) {
-                throw new ClientException(ClientCodeMessage.userParameterError("上传的文件中存在空文件，请重新上传"));
+                throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.existEmptyFile"));
             }
             final String originalFilename = multipartFile.getOriginalFilename();
             final String suffix;
@@ -53,13 +53,13 @@ public class MyFileServiceImpl implements IMyFileService {
                 fileName = originalFilename.substring(0, originalFilename.lastIndexOf('.'));
             } catch (Exception e) {
                 log.error("上传附件时文件名后缀解析失败，", e);
-                throw new ClientException(ClientCodeMessage.userParameterError("上传的文件中存在不规范的文件名，请重新上传"));
+                throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.invalidFileName"));
             }
             if (!stuffExamYmlConfig.getValidFileType().contains(suffix.toLowerCase(Locale.ROOT))) {
-                throw new ClientException(ClientCodeMessage.userParameterError("上传文件格式只支持：{}", stuffExamYmlConfig.getValidFileType()));
+                throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.supportFileType", stuffExamYmlConfig.getValidFileType()));
             }
             if (CharSequenceUtil.isNotBlank(fileName) && fileName.contains(StringUtil.DOT)) {
-                throw new ClientException(ClientCodeMessage.userParameterError("上传文件名不能包含特殊字符“.”，请重新上传"));
+                throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.invalidSymbolInFileName"));
             }
         }
     }
