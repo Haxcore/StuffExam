@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import javax.servlet.http.HttpServletRequest;
 import java.io.File;
 import java.util.HashMap;
 import java.util.List;
@@ -41,10 +42,10 @@ public class AlgServiceImpl implements IAlgService {
     private final StuffExamYmlConfig stuffExamYmlConfig;
 
     @Override
-    public void fileUpload(List<File> files) {
+    public void fileUpload(List<File> files, HttpServletRequest httpServletRequest) {
         final HttpResponse httpResponse;
         try {
-            httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]));
+            httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]), httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algUploadFileButServerRefused"));
         }
@@ -64,7 +65,7 @@ public class AlgServiceImpl implements IAlgService {
     }
 
     @Override
-    public void getExamPaper(ExamConfig examConfig, List<String> filePaths) {
+    public void getExamPaper(ExamConfig examConfig, List<String> filePaths, HttpServletRequest httpServletRequest) {
         final Map<String, Object> reqBody = new HashMap<>();
         final QuestionTypeParseDTO questionTypeParseDTO = QuestionTypeParseDTO.toQuestionTypeParseDTO(examConfig);
         reqBody.put("user_id", stuffExamYmlConfig.getUserId());
@@ -76,7 +77,7 @@ public class AlgServiceImpl implements IAlgService {
 
         final HttpResponse response;
         try {
-            response = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetExamPaperUrl(), reqBody);
+            response = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetExamPaperUrl(), reqBody, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.sendAlgGenerateQuestionSignalButServerRefused"));
         }

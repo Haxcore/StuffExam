@@ -36,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
@@ -204,9 +205,9 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
 //    }
 
     @Override
-    public Long saveObj(FaultDataIdExamUUIdDTO faultDataIdExamUUIdDTO, LoginInfoUserDTO loginInfoUserDTO) {
+    public Long saveObj(FaultDataIdExamUUIdDTO faultDataIdExamUUIdDTO, LoginInfoUserDTO loginInfoUserDTO, HttpServletRequest httpServletRequest) {
         // 提交试卷的时候先结束考试
-        faultDataService.endExam(faultDataIdExamUUIdDTO.getUuid());
+        faultDataService.endExam(faultDataIdExamUUIdDTO.getUuid(), httpServletRequest);
 
         final FaultData existFaultData = CommonUtil.tryGetById(faultDataService, faultDataIdExamUUIdDTO.getFaultDataId(), "stuff-exam.faultDataDoesNotExist");
 
@@ -223,7 +224,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         int tryCount = 0;
         ScoreResponseDTO.Wrapper finalWrapper = null;
         while (tryCount < stuffExamYmlConfig.getCusTryCount()) {
-            finalWrapper = tryToGetScoreAnswerId(finalArgs);
+            finalWrapper = tryToGetScoreAnswerId(finalArgs, httpServletRequest);
             if (finalWrapper.isValid()) {
                 break;
             }
@@ -269,11 +270,11 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
      * 如果返回为空字符串则表示成功，反之不成功且字符串为报错信息
      * @return
      */
-    private ScoreResponseDTO.Wrapper tryToGetScoreAnswerId(Map<String, Object> finalArgs) {
+    private ScoreResponseDTO.Wrapper tryToGetScoreAnswerId(Map<String, Object> finalArgs, HttpServletRequest httpServletRequest) {
         final ScoreResponseDTO.Wrapper wrapper = new ScoreResponseDTO.Wrapper();
         final HttpResponse httpResponse;
         try {
-            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryExamResult(), finalArgs);
+            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryExamResult(), finalArgs, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryScoreButServerRefused"));
         }
@@ -345,7 +346,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
     }
 
     @Override
-    public String queryExamDetail(Long id, LoginInfoUserDTO loginInfoUserDTO) {
+    public String queryExamDetail(Long id, LoginInfoUserDTO loginInfoUserDTO, HttpServletRequest httpServletRequest) {
         final FaultExamData faultExamData = CommonUtil.tryGetById(this, id, "stuff-exam.faultExamDataDoesNotExist");
         if (!AuthUtil.hasAuth(faultExamData.getTestMan(), loginInfoUserDTO)) {
             throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.noPermissionQueryDetail"));
@@ -360,7 +361,7 @@ public class FaultExamDataServiceImpl extends BasicServiceImpl<FaultExamDataMapp
         args.put("param", answerIdStr);
         final HttpResponse httpResponse;
         try {
-            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryStepDetail(), args);
+            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getQueryStepDetail(), args, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryFaultDetailButServerRefused"));
         }

@@ -39,6 +39,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -97,16 +98,16 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     }
 
     @Override
-    public void endExam(String uuid) {
+    public void endExam(String uuid, HttpServletRequest httpServletRequest) {
         final String projectName = stuffExamYmlConfig.getProjectName();
-        startEndExam(uuid, projectName, 1, "stuff-exam.endExam");
+        startEndExam(uuid, projectName, 1, "stuff-exam.endExam", httpServletRequest);
     }
 
     /**
      * 开始考试/结束考试公共调用方法
      * @param examTime
      */
-    private void startEndExam(String uuid, String projectName, Integer examTime, String typeStr) {
+    private void startEndExam(String uuid, String projectName, Integer examTime, String typeStr, HttpServletRequest httpServletRequest) {
         final String startExamUrl = stuffExamYmlConfig.getStartExamUrl();
         final String km = stuffExamYmlConfig.getKm();
         final JSONObject startExamArgsMap = new JSONObject();
@@ -119,7 +120,7 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
         param.put("param", startExamArgsMap.toJSONString());
         final HttpResponse response;
         try {
-            response = StuffExamRequestUtil.json(startExamUrl, param);
+            response = StuffExamRequestUtil.json(startExamUrl, param, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.requestSomeApiButServerRefused", messageUtil.get(typeStr)));
         }
@@ -152,12 +153,12 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     }
 
     @Override
-    public List<FaultInfoDTO> queryFaultS() {
+    public List<FaultInfoDTO> queryFaultS(HttpServletRequest httpServletRequest) {
         final String cloudQueryOTSDiagnoseUrl = stuffExamYmlConfig.getCloudQueryOTSDiagnoseUrl();
         final String body = FaultInfoReqDTO.body(stuffExamYmlConfig.getProjectName());
         final HttpResponse httpResponse;
         try {
-            httpResponse = StuffExamRequestUtil.json(cloudQueryOTSDiagnoseUrl, body);
+            httpResponse = StuffExamRequestUtil.json(cloudQueryOTSDiagnoseUrl, body, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryFaultListButServerRefused"));
         }
@@ -177,11 +178,11 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     }
 
     @Override
-    public List<ApiPicsTypeInfoDTO> queryFlowChartS() {
+    public List<ApiPicsTypeInfoDTO> queryFlowChartS(HttpServletRequest httpServletRequest) {
         final String apiPicsTypeUrl = stuffExamYmlConfig.getApiPicsTypeUrl();
         final HttpResponse response;
         try {
-            response = StuffExamRequestUtil.get(apiPicsTypeUrl);
+            response = StuffExamRequestUtil.get(apiPicsTypeUrl, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryFlowChartListButServerRefused"));
         }
@@ -206,19 +207,19 @@ public class FaultDataServiceImpl extends BasicServiceImpl<FaultDataMapper, Faul
     }
 
     @Override
-    public String startExam(Long id) {
+    public String startExam(Long id, HttpServletRequest httpServletRequest) {
         final FaultData faultData = CommonUtil.tryGetById(this, id, "stuff-exam.faultDataDoesNotExist");
         final String projectName = stuffExamYmlConfig.getProjectName();
         final String uuid = UUID.randomUUID().toString().replace("-", "");
         // 开始考试
-        startEndExam(uuid, projectName, faultData.getTimeLimit(), "stuff-exam.startExam");
+        startEndExam(uuid, projectName, faultData.getTimeLimit(), "stuff-exam.startExam", httpServletRequest);
 
         // 下发故障
         final FaultInfoDTO faultInfoDTO = FaultInfoDTO.toFaultInfoDTO(faultData.getFaultInfo());
         final Map<String, Object> publishFaultArgsMap = publishFaultRequestArgs(projectName, faultInfoDTO.getId());
         final HttpResponse publishFaultResponse;
         try {
-            publishFaultResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getPublishFaultUrl(), publishFaultArgsMap);
+            publishFaultResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getPublishFaultUrl(), publishFaultArgsMap, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.sendFaultButServerRefused"));
         }

@@ -85,7 +85,7 @@ public class FaultExamDataController extends BasicController {
     @SysServiceLog(moduleName = "故障用户测验数据表-操作考试提交试卷", operateType = OperateTypeEnum.LOG_TYPE_ADD)
     @FlowLimit
     public SupResult<Long> add(@Valid @RequestBody SupRequestBody<FaultDataIdExamUUIdDTO> body){
-        Long id = faultExamDataService.saveObj(body.getData(), BasicController.getUser());
+        Long id = faultExamDataService.saveObj(body.getData(), BasicController.getUser(), BasicController.getRequest());
         return data(id);
     }
 
@@ -101,7 +101,7 @@ public class FaultExamDataController extends BasicController {
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "故障用户测验数据表-查看详细步骤", operateType = OperateTypeEnum.LOG_TYPE_ADD)
     public SupResult<String> queryExamDetail(@PathVariable("id") Long id){
-        return data(faultExamDataService.queryExamDetail(id, BasicController.getUser()));
+        return data(faultExamDataService.queryExamDetail(id, BasicController.getUser(), BasicController.getRequest()));
     }
 
 //    /**

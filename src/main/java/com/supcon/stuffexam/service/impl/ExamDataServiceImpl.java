@@ -49,6 +49,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -110,7 +111,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     }
 
     @Override
-    public Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO) {
+    public Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO, HttpServletRequest httpServletRequest) {
         dropDupAnswer(examDataCreateReq);
         ExamData examData = ExamDataConvert.INSTANCE.convert(examDataCreateReq);
         final ExamData byQuery = conditionQuery(examDataCreateReq.getExamConfigId(), loginInfoUserDTO.getUsername());
@@ -122,7 +123,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         final AlgResultResponseDTO algResultResponseDTO = ExamConfigRespCommonMethodUtil.queryAnswer(examConfig.getAlgResult());
         final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
         log.warn("ExamConfig:{}，username：{}，开始计算知识考试分数", examConfig, loginInfoUserDTO.getUsername());
-        final BigDecimal score = calcScore(examDataCreateReq.getQuestionTestManDTOS(), algResultResponseDTO.getData(), scoreTypeNumDTOS);
+        final BigDecimal score = calcScore(examDataCreateReq.getQuestionTestManDTOS(), algResultResponseDTO.getData(), scoreTypeNumDTOS, httpServletRequest);
         if (byQuery == null) {
             examData.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
             examData.setScore(score);
@@ -259,7 +260,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
      * @param scoreTypeNumDTOS 每一题的分数
      * @return 总分
      */
-    private BigDecimal calcScore(List<QuestionTestManDTO> questionTestManDTOS, List<QuestionDTO> answer, List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS) {
+    private BigDecimal calcScore(List<QuestionTestManDTO> questionTestManDTOS, List<QuestionDTO> answer, List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS, HttpServletRequest httpServletRequest) {
         BigDecimal ans = new BigDecimal(0);
         final List<Map<String, Object>> subjectiveScoreReqArgsMapList = new ArrayList<>();
         for (QuestionTestManDTO questionTestManDTO : questionTestManDTOS) {
@@ -308,7 +309,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             argsMap.put("data", subjectiveScoreReqArgsMapList);
             final HttpResponse httpResponse;
             try {
-                httpResponse = StuffExamRequestUtil.json(getMarkUrl, argsMap);
+                httpResponse = StuffExamRequestUtil.json(getMarkUrl, argsMap, httpServletRequest);
             } catch (Exception e) {
                 throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algQuerySubjectiveScoreButServerRefused"));
             }

@@ -4,6 +4,7 @@ import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson2.JSON;
 
+import javax.servlet.http.HttpServletRequest;
 import java.io.File;
 import java.util.Map;
 
@@ -16,8 +17,8 @@ public class StuffExamRequestUtil {
     /**
      * 生成form表单请求
      */
-    public static HttpResponse multipartForm(String url, String userId, File[] files) {
-        return HttpUtil.createPost(url).contentType("multipart/form-data")
+    public static HttpResponse multipartForm(String url, String userId, File[] files, HttpServletRequest httpServletRequest) {
+        return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createPost(url), httpServletRequest).contentType("multipart/form-data")
             .form("files", files)
             .form("user_id", userId).execute();
     }
@@ -25,33 +26,16 @@ public class StuffExamRequestUtil {
     /**
      * 生成json请求
      */
-    public static HttpResponse json(String url, Map<String, Object> args) {
-        return HttpUtil.createPost(url)
+    public static HttpResponse json(String url, Map<String, Object> args, HttpServletRequest httpServletRequest) {
+        return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createPost(url), httpServletRequest)
             .contentType("application/json").body(JSON.toJSONString(args)).execute();
     }
 
     /**
-     * 生成form请求
-     */
-    public static HttpResponse form(String url, Map<String, Object> args) {
-        return HttpUtil.createPost(url).contentType("multipart/form-data")
-            .form(args).execute();
-    }
-
-    /**
-     * 生成json请求
-     * @param url
-     * @return
-     */
-    public static HttpResponse json(String url) {
-        return HttpUtil.createPost(url).execute();
-    }
-
-    /**
      * 生成json请求
      */
-    public static HttpResponse json(String url, String args) {
-        return HttpUtil.createPost(url)
+    public static HttpResponse json(String url, String args, HttpServletRequest httpServletRequest) {
+        return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createPost(url), httpServletRequest)
             .contentType("application/json").body(args).execute();
     }
 
@@ -59,8 +43,9 @@ public class StuffExamRequestUtil {
      * 生成get请求
      * @return
      */
-    public static HttpResponse get(String url) {
-        return HttpUtil.createGet(url).execute();
+    public static HttpResponse get(String url, HttpServletRequest httpServletRequest) {
+        return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createGet(url), httpServletRequest)
+            .execute();
     }
 
 }

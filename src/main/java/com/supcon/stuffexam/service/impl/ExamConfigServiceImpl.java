@@ -51,6 +51,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
@@ -102,11 +103,11 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public Long saveObj(MultipartFile[] files, @SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq) {
+    public Long saveObj(MultipartFile[] files, @SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq, HttpServletRequest httpServletRequest) {
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigCreateReq);
         examConfig.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
         examConfig.setTestState(ExamStateEnum.GENERATING.getState());
-        updateFiles(examConfig, files);
+        updateFiles(examConfig, files, httpServletRequest);
         examConfigMapper.insert(examConfig);
         return examConfig.getId();
     }
@@ -124,14 +125,14 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public boolean updateObj(MultipartFile[] files, @UpdateColValCheck(typeClazz = ExamConfig.class) ExamConfigUpdateReq examConfigUpdateReq) {
+    public boolean updateObj(MultipartFile[] files, @UpdateColValCheck(typeClazz = ExamConfig.class) ExamConfigUpdateReq examConfigUpdateReq, HttpServletRequest httpServletRequest) {
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigUpdateReq);
         final ExamConfig byId = CommonUtil.tryGetById(this, examConfigUpdateReq.getId());
         final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(byId.getFileList());
         byId.toExamConfig(examConfig);
         if (Boolean.TRUE.equals(examConfigUpdateReq.getIsUpdateFiles()) &&
             ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
-            updateFiles(byId, files);
+            updateFiles(byId, files, httpServletRequest);
             byId.setTestState(ExamStateEnum.GENERATING.getState());
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
                 .collect(Collectors.toList())));
@@ -153,25 +154,25 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
      * 更新上传文件公共方法
      * @param files
      */
-    private void updateFiles(ExamConfig examConfig, MultipartFile[] files) {
+    private void updateFiles(ExamConfig examConfig, MultipartFile[] files, HttpServletRequest httpServletRequest) {
         myFileService.isFileValid(files);
         final String fileDTOStr = myFileService.fileUpload(files);
         // 请求算法数据
         final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(fileDTOStr);
-        algService.fileUpload(FileUtil.toTempFile(files));
+        algService.fileUpload(FileUtil.toTempFile(files), httpServletRequest);
         examConfig.setFileList(fileDTOStr);
         algService.getExamPaper(examConfig, fileDTOS.stream().map(FileDTO::getName)
-            .collect(Collectors.toList()));
+            .collect(Collectors.toList()), httpServletRequest);
     }
 
     /**
      * 不需要重新上传文件，直接重新生成试题
      * @param examConfig
      */
-    private void updateExam(ExamConfig examConfig) {
+    private void updateExam(ExamConfig examConfig, HttpServletRequest httpServletRequest) {
         final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(examConfig.getFileList());
         algService.getExamPaper(examConfig, fileDTOS.stream().map(FileDTO::getName)
-            .collect(Collectors.toList()));
+            .collect(Collectors.toList()), httpServletRequest);
         supExecutor.execute(() -> examDataService.remove(Wrappers.lambdaQuery(ExamData.class)
             .eq(ExamData::getExamConfigId, examConfig.getId())));
     }
@@ -241,7 +242,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body) throws Exception {
+    public Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body, HttpServletRequest httpServletRequest) throws Exception {
         final Page<ExamConfigResp> examConfigRespPage = (Page<ExamConfigResp>) super.pageAutoQuery(body).convert(ExamConfigConvert.INSTANCE::convert);
         final List<ExamConfigResp> records = examConfigRespPage.getRecords();
 
@@ -257,7 +258,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             final int totalBatchNum = StuffExamCommonUtil.calcTotalBatchNum(generatingExamConfigRespS.size(), stuffExamYmlConfig.getTaskStatusBatchSize());
             for (int batchIdx = 0; batchIdx < totalBatchNum; ++batchIdx) {
                 final List<ExamConfigResp> partitionExamConfigRespS = StuffExamCommonUtil.partition(generatingExamConfigRespS, batchIdx, stuffExamYmlConfig.getTaskStatusBatchSize());
-                final List<ExamConfig> examConfigs = batchReqTaskStatus(partitionExamConfigRespS);
+                final List<ExamConfig> examConfigs = batchReqTaskStatus(partitionExamConfigRespS, httpServletRequest);
                 if (CollUtil.isNotEmpty(examConfigs)) {
                     updatingExamConfigS.addAll(examConfigs);
                 }
@@ -291,7 +292,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     /**
      * 批处理请求算法生成数据
      */
-    private List<ExamConfig> batchReqTaskStatus(List<ExamConfigResp> examConfigRespS) {
+    private List<ExamConfig> batchReqTaskStatus(List<ExamConfigResp> examConfigRespS, HttpServletRequest httpServletRequest) {
         // 生成完毕的ExamConfig列表
         final List<ExamConfig> updatingExamConfigList = new ArrayList<>();
 
@@ -301,7 +302,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         args.put("task_ids", generatingExamConfigRespAlgTaskIdS);
         final HttpResponse httpResponse;
         try {
-            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetTaskStatusUrl(), args);
+            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetTaskStatusUrl(), args, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.requestAlgResultButServerRefused"));
         }
@@ -359,7 +360,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public Boolean regenerate(IdDTO idDTO) {
+    public Boolean regenerate(IdDTO idDTO, HttpServletRequest httpServletRequest) {
         final ExamConfig byId = super.getById(idDTO.getId());
         if (byId == null) {
             throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.configDoesNotExist"));
@@ -367,7 +368,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         if (!ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
             throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.cannotRegenerate"));
         }
-        updateExam(byId);
+        updateExam(byId, httpServletRequest);
         byId.setTestState(ExamStateEnum.GENERATING.getState());
         return examConfigMapper.updateById(byId) > 0;
     }

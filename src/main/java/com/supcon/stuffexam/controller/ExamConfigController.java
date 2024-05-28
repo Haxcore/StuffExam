@@ -85,7 +85,7 @@ public class ExamConfigController extends BasicController {
             log.error("非管理员请求pageAuth，返回空数据");
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.noPermission"));
         }
-        return data(examConfigService.queryPageAuth(body));
+        return data(examConfigService.queryPageAuth(body, BasicController.getRequest()));
     }
 
     /**
@@ -115,7 +115,7 @@ public class ExamConfigController extends BasicController {
     @SysServiceLog(moduleName = "考试配置表-重新生成试题", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
     @FlowLimit
     public SupResult<Boolean> regenerate(@Valid @RequestBody SupRequestBody<IdDTO> body) throws Exception{
-        return data(examConfigService.regenerate(body.getData()));
+        return data(examConfigService.regenerate(body.getData(), BasicController.getRequest()));
     }
 
 //    /**
@@ -147,7 +147,7 @@ public class ExamConfigController extends BasicController {
     @SysServiceLog(moduleName = "考试配置表-新增知识考试", operateType = OperateTypeEnum.LOG_TYPE_ADD)
     @FlowLimit
     public SupResult<Long> add(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigCreateReq examConfigCreateReq){
-        Long id = examConfigService.saveObj(files, examConfigCreateReq);
+        Long id = examConfigService.saveObj(files, examConfigCreateReq, BasicController.getRequest());
         return data(id);
     }
 
@@ -220,7 +220,7 @@ public class ExamConfigController extends BasicController {
     @SysServiceLog(moduleName = "考试配置表-修改知识型考试", operateType = OperateTypeEnum.LOG_TYPE_UPDATE)
     @FlowLimit
     public SupResult<Boolean> update(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigUpdateReq examConfigUpdateReq){
-        boolean isUpdate = examConfigService.updateObj(files, examConfigUpdateReq);
+        boolean isUpdate = examConfigService.updateObj(files, examConfigUpdateReq, BasicController.getRequest());
         return status(isUpdate);
     }
 

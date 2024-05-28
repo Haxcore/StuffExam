@@ -11,6 +11,7 @@ import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 
 /**
@@ -47,7 +48,7 @@ public interface IFaultDataService extends IBasicService<FaultData> {
      * 结束考试
      * 目前通过开始考试接口暂替
      */
-    void endExam(String uuid);
+    void endExam(String uuid, HttpServletRequest httpServletRequest);
 
     /**
      * 更新
@@ -83,13 +84,13 @@ public interface IFaultDataService extends IBasicService<FaultData> {
      * 查询故障列表
      * @return
      */
-    List<FaultInfoDTO> queryFaultS();
+    List<FaultInfoDTO> queryFaultS(HttpServletRequest httpServletRequest);
 
     /**
      * 查询流程图列表
      * @return
      */
-    List<ApiPicsTypeInfoDTO>  queryFlowChartS();
+    List<ApiPicsTypeInfoDTO>  queryFlowChartS(HttpServletRequest httpServletRequest);
 
     /**
      * 查询
@@ -101,7 +102,7 @@ public interface IFaultDataService extends IBasicService<FaultData> {
      * 开始考试
      * @return
      */
-    String startExam(Long id);
+    String startExam(Long id, HttpServletRequest httpServletRequest);
 
     /**
      * 查询故障提示

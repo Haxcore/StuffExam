@@ -1,9 +1,11 @@
 package com.supcon.stuffexam.common.utils;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.http.HttpRequest;
 import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
 import lombok.extern.slf4j.Slf4j;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -25,6 +27,19 @@ public class StuffExamCommonUtil {
     public static <T> Boolean hasRetain(Set<T> s1, Set<T> s2) {
         s1.retainAll(s2);
         return !s1.isEmpty();
+    }
+
+    /**
+     * 判断是否是英文环境
+     */
+    public static HttpRequest setHeaderAcceptLanguage(HttpRequest httpRequest, HttpServletRequest httpServletRequest) {
+        if (httpServletRequest == null) {
+            return httpRequest;
+        }
+        final String acceptLanguage = "accept-language";
+        String lang = httpServletRequest.getHeader(acceptLanguage);
+        httpRequest.header(acceptLanguage, lang);
+        return httpRequest;
     }
 
     /**
