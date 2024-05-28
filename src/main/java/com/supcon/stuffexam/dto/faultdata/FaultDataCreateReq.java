@@ -28,22 +28,22 @@ public class FaultDataCreateReq implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @ApiModelProperty(value = "故障数据(最大1024字符)", example = "故障数据")
-    @Length(max = 1024, message = "{故障数据(最大1024字符)}：{}")
-    @NotBlank(message = "{故障数据}:{}")
+    @Length(max = 1024, message = "{stuff-exam.faultInformation}：{}")
+    @NotBlank(message = "{stuff-exam.faultInformation}:{}")
     private String faultInfo;
 
     @ApiModelProperty(value = "是否显示帮助，0-不展示，1-展示")
     private Boolean isShowHelp;
 
     @ApiModelProperty(value = "考试限时（min）")
-    @Range(message = "{考试限时（min）}:{}", min = 1, max = 999)
+    @Range(message = "{stuff-exam.timeLimit}:{}", min = 1, max = 999)
     private Integer timeLimit;
 
     @ApiModelProperty(value = "分值权重")
-    @Range(message = "{分值权重}:{}", min = 0, max = 100)
+    @Range(message = "{stuff-exam.scoreWeight}:{}", min = 0, max = 100)
     private BigDecimal scoreWeight;
 
-    @AssertTrue(message = "{faultInfo格式不合法}")
+    @AssertTrue(message = "stuff-exam.invalidFaultInfo")
     public boolean isFaultInfoValid() {
         return FaultDataValidateUtil.isFaultInfoValid(faultInfo);
     }

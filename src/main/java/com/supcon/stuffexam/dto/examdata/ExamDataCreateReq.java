@@ -27,11 +27,11 @@ public class ExamDataCreateReq implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @ApiModelProperty(value = "考试配置表id")
-    @NotNull(message = "{考试配置表id}: {}")
+    @NotNull(message = "{stuff-exam.examConfigId}: {}")
     private Long examConfigId;
 
     @ApiModelProperty(value = "答案集合")
-    @NotEmpty(message = "{答案集合}: {}")
+    @NotEmpty(message = "{stuff-exam.answerCollection}: {}")
     @Valid
     private List<QuestionTestManDTO> questionTestManDTOS;
 

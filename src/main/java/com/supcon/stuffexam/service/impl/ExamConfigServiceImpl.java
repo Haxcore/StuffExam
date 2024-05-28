@@ -272,10 +272,6 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
         boolean finalUpdateSuccess = updateSuccess;
         records.forEach(examConfigResp -> {
-            ExamConfigRespCommonMethodUtil.fillExamConfigResp(examConfigResp);
-            final ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
-            examConfigResp.setTotalQuestionNum(QuestionTypeParseDTO.totalQuestionNum(examConfig));
-            examConfigResp.setTotalScore(QuestionTypeParseDTO.totalScore(examConfig));
             if (finalUpdateSuccess) {
                 updatingExamConfigS.stream().filter(updatingExamConfig -> updatingExamConfig.getId().equals(examConfigResp.getId()))
                     .findFirst().ifPresent(updatingExamConfig -> {
@@ -284,6 +280,10 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                     examConfigResp.setTestState(updatingExamConfig.getTestState());
                 });
             }
+            ExamConfigRespCommonMethodUtil.fillExamConfigResp(examConfigResp);
+            final ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
+            examConfigResp.setTotalQuestionNum(QuestionTypeParseDTO.totalQuestionNum(examConfig));
+            examConfigResp.setTotalScore(QuestionTypeParseDTO.totalScore(examConfig));
         });
         return examConfigRespPage;
     }
