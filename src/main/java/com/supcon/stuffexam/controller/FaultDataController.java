@@ -160,7 +160,7 @@ public class FaultDataController extends BasicController {
 //        faultInfoDTO.setName("nasda");
 //        faultInfoDTOS.add(faultInfoDTO);
 //        return data(faultInfoDTOS);
-        return data(faultDataService.queryFaultS());
+        return data(faultDataService.queryFaultS(BasicController.getRequest()));
     }
 
     /**
@@ -202,7 +202,7 @@ public class FaultDataController extends BasicController {
             apiPicsTypeInfoDTOS.add(apiPicsTypeInfoDTO1);
             return data(apiPicsTypeInfoDTOS);
         }
-        return data(faultDataService.queryFlowChartS());
+        return data(faultDataService.queryFlowChartS(BasicController.getRequest()));
     }
 
     /**
@@ -219,7 +219,7 @@ public class FaultDataController extends BasicController {
     @SysServiceLog(moduleName = "考试配置表-操作考试开始考试", operateType = OperateTypeEnum.LOG_TYPE_ADD)
     @FlowLimit
     public SupResult<String> startExam(@PathVariable("id") Long id){
-        return data(faultDataService.startExam(id));
+        return data(faultDataService.startExam(id, BasicController.getRequest()));
     }
 
     /**

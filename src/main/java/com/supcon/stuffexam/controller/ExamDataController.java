@@ -102,7 +102,7 @@ public class ExamDataController extends BasicController {
     @FlowLimit
     public SupResult<Long> add(@Valid @RequestBody SupRequestBody<ExamDataCreateReq> body){
         final LoginInfoUserDTO user = BasicController.getUser();
-        Long id = examDataService.saveObj(body.getData(), user);
+        Long id = examDataService.saveObj(body.getData(), user, BasicController.getRequest());
         return data(id);
     }
 

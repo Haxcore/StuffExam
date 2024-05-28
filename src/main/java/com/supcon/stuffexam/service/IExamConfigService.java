@@ -10,6 +10,7 @@ import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 
@@ -42,7 +43,7 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @author qyf
      * @date 2024-05-11
      */
-    Long saveObj(MultipartFile[] files, ExamConfigCreateReq examConfigCreateReq);
+    Long saveObj(MultipartFile[] files, ExamConfigCreateReq examConfigCreateReq, HttpServletRequest httpServletRequest);
 
     /**
      * 保存操作考试
@@ -61,7 +62,7 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @author qyf
      * @date 2024-05-11
      */
-    boolean updateObj(MultipartFile[] files, ExamConfigUpdateReq examConfigUpdateReq);
+    boolean updateObj(MultipartFile[] files, ExamConfigUpdateReq examConfigUpdateReq, HttpServletRequest httpServletRequest);
 
     /**
      * 更新操作考试
@@ -94,13 +95,13 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @param body
      * @return
      */
-    Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body) throws Exception;
+    Page<ExamConfigResp> queryPageAuth(SupRequestBody<Map<String, String>> body, HttpServletRequest httpServletRequest) throws Exception;
 
     /**
      * 重新生成试题
      * @param idDTO
      */
-    Boolean regenerate(IdDTO idDTO);
+    Boolean regenerate(IdDTO idDTO, HttpServletRequest httpServletRequest);
 
     /**
      * 查询该考生未通过考试科目

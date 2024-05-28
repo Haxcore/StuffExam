@@ -11,6 +11,7 @@ import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 
@@ -43,7 +44,7 @@ public interface IExamDataService extends IBasicService<ExamData> {
      * @author qyf
      * @date 2024-05-12
      */
-    Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO);
+    Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO, HttpServletRequest httpServletRequest);
 
     /**
      * 操作型考试计算总分

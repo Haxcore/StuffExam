@@ -7,6 +7,7 @@ import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +39,7 @@ public interface IFaultExamDataService extends IBasicService<FaultExamData> {
      * @author qyf
      * @date 2024-05-15
      */
-    Long saveObj(FaultDataIdExamUUIdDTO faultDataIdExamUUIdDTO, LoginInfoUserDTO loginInfoUserDTO);
+    Long saveObj(FaultDataIdExamUUIdDTO faultDataIdExamUUIdDTO, LoginInfoUserDTO loginInfoUserDTO, HttpServletRequest httpServletRequest);
 
     /**
      * 更新
@@ -72,6 +73,6 @@ public interface IFaultExamDataService extends IBasicService<FaultExamData> {
      * 查看详细步骤
      * @param id
      */
-    String queryExamDetail(Long id, LoginInfoUserDTO loginInfoUserDTO);
+    String queryExamDetail(Long id, LoginInfoUserDTO loginInfoUserDTO, HttpServletRequest httpServletRequest);
 
 }

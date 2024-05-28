@@ -1,8 +1,8 @@
 package com.supcon.stuffexam.service;
 
-import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
 import com.supcon.stuffexam.entity.ExamConfig;
 
+import javax.servlet.http.HttpServletRequest;
 import java.io.File;
 import java.util.List;
 
@@ -20,10 +20,10 @@ public interface IAlgService {
     /**
      * 文件上传
      */
-    void fileUpload(List<File> files);
+    void fileUpload(List<File> files, HttpServletRequest httpServletRequest);
 
     /**
      * 算法数据获取
      */
-    void getExamPaper(ExamConfig examConfig, List<String> filePaths);
+    void getExamPaper(ExamConfig examConfig, List<String> filePaths, HttpServletRequest httpServletRequest);
 }
