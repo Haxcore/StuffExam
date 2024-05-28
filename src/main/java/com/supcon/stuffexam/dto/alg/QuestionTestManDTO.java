@@ -14,18 +14,18 @@ import javax.validation.constraints.NotBlank;
 public class QuestionTestManDTO {
 
     @ApiModelProperty(value = "题目类型")
-    @NotBlank(message = "{题目类型}: {}")
+    @NotBlank(message = "{stuff-exam.questionType}: {}")
     private String type;
 
     @ApiModelProperty(value = "问题")
-    @NotBlank(message = "{问题}: {}")
+    @NotBlank(message = "{stuff-exam.question}: {}")
     private String question;
 
     @ApiModelProperty(value = "答案")
-    @NotBlank(message = "{答案}: {}")
+    @NotBlank(message = "{stuff-exam.answer}: {}")
     private String answer;
 
-    @AssertTrue(message = "{answer格式不合法}")
+    @AssertTrue(message = "stuff-exam.invalidAnswer")
     public boolean isAnswerValid() {
         try {
             JSON.parseArray(answer);

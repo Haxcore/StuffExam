@@ -28,33 +28,33 @@ public class ExamConfigCreateReq implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @NotBlank(message = "{考试名称}：{}")
-    @Length(max = 255, message = "{考试名称}：{}")
+    @NotBlank(message = "{stuff-exam.examName}：{}")
+    @Length(max = 255, message = "{stuff-exam.examName}：{}")
     @ApiModelProperty(value = "考试名称(最大255字符)", example = "考试名称", required = true)
     private String examName;
 
     @ApiModelProperty(value = "题型(最大1024字符)", example = "题型")
-    @Length(max = 1024, message = "{题型(最大1024字符)}：{}")
+    @Length(max = 1024, message = "{stuff-exam.questionTypes}：{}")
     private String questionTypes;
 
     @ApiModelProperty(value = "合格分数")
-    @Range(message = "{合格分数}:{}", min = 0)
+    @Range(message = "{stuff-exam.passMark}:{}", min = 0)
     private BigDecimal passMark;
 
     @ApiModelProperty(value = "考试限时（min）")
-    @Range(message = "{考试限时（min）}:{}", min = 1, max = 999)
+    @Range(message = "{stuff-exam.timeLimit}:{}", min = 1, max = 999)
     private Integer timeLimit;
 
     @ApiModelProperty(value = "考试对象(最大1024字符)", example = "考试对象")
-    @Length(max = 1024, message = "{考试对象(最大1024字符)}：{}")
+    @Length(max = 1024, message = "{stuff-exam.testObjects}：{}")
     private String testObjects;
 
-    @AssertTrue(message = "questionTypes格式不合法")
+    @AssertTrue(message = "stuff-exam.invalidQuestionType")
     public boolean isQuestionTypesValid() {
         return ExamConfigValidateUtil.isQuestionTypesValid(questionTypes);
     }
 
-    @AssertTrue(message = "题目总数至少1题且不能超过100题")
+    @AssertTrue(message = "stuff-exam.questionNum")
     public boolean isQuestionNumValid() {
         if (isQuestionTypesValid()) {
             return StuffExamCommonUtil.isQuestionNumValid(questionTypes);
