@@ -300,6 +300,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             .map(ExamConfigResp::getAlgTaskId).collect(Collectors.toList());
         final Map<String, Object> args = new HashMap<>();
         args.put("task_ids", generatingExamConfigRespAlgTaskIdS);
+        args.put(StuffExamCommonUtil.LANGUAGE, httpServletRequest.getHeader(StuffExamCommonUtil.ACCEPT_LANGUAGE));
         final HttpResponse httpResponse;
         try {
             httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetTaskStatusUrl(), args, httpServletRequest);

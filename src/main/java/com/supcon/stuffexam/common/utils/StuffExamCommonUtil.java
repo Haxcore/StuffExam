@@ -15,6 +15,10 @@ import java.util.Set;
  */
 @Slf4j
 public class StuffExamCommonUtil {
+
+    public static final String ACCEPT_LANGUAGE = "Accept-Language";
+    public static final String LANGUAGE = "language";
+
     private StuffExamCommonUtil() {}
 
     // 算法接口返回code成功码
@@ -36,9 +40,8 @@ public class StuffExamCommonUtil {
         if (httpServletRequest == null) {
             return httpRequest;
         }
-        final String acceptLanguage = "Accept-Language";
-        String lang = httpServletRequest.getHeader(acceptLanguage);
-        httpRequest.header(acceptLanguage, lang);
+        String lang = httpServletRequest.getHeader(ACCEPT_LANGUAGE);
+        httpRequest.header(ACCEPT_LANGUAGE, lang);
         log.warn("当前语言：{},httpRequest.headers:{}", lang, httpRequest.headers());
         return httpRequest;
     }

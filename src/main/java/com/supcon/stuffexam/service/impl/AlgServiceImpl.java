@@ -74,6 +74,7 @@ public class AlgServiceImpl implements IAlgService {
         reqBody.put("blank_filling_num", questionTypeParseDTO.getBlankFillingNum());
         reqBody.put("subjective_num", questionTypeParseDTO.getSubjectiveNum());
         reqBody.put("file_list", filePaths.toArray(new Object[0]));
+        reqBody.put(StuffExamCommonUtil.LANGUAGE, httpServletRequest.getHeader(StuffExamCommonUtil.ACCEPT_LANGUAGE));
 
         final HttpResponse response;
         try {
