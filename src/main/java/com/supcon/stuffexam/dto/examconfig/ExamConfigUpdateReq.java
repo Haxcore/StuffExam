@@ -60,12 +60,12 @@ public class ExamConfigUpdateReq implements Serializable {
     @NotNull(message = "{stuff-exam.needUploadFile}: {}")
     private Boolean isUpdateFiles;
 
-    @AssertTrue(message = "stuff-exam.invalidQuestionType")
+    @AssertTrue(message = "{stuff-exam.invalidQuestionType}")
     public boolean isQuestionTypesValid() {
         return ExamConfigValidateUtil.isQuestionTypesValid(questionTypes);
     }
 
-    @AssertTrue(message = "stuff-exam.questionNum")
+    @AssertTrue(message = "{stuff-exam.questionNum}")
     public boolean isQuestionNumValid() {
         if (isQuestionTypesValid()) {
             return StuffExamCommonUtil.isQuestionNumValid(questionTypes);

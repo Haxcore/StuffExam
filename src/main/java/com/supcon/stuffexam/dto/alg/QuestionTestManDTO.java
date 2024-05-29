@@ -25,7 +25,7 @@ public class QuestionTestManDTO {
     @NotBlank(message = "{stuff-exam.answer}: {}")
     private String answer;
 
-    @AssertTrue(message = "stuff-exam.invalidAnswer")
+    @AssertTrue(message = "{stuff-exam.invalidAnswer}")
     public boolean isAnswerValid() {
         try {
             JSON.parseArray(answer);

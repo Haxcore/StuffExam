@@ -48,7 +48,7 @@ public class FaultDataUpdateReq implements Serializable {
     @Range(message = "{stuff-exam.scoreWeight}:{}", min = 0, max = 100)
     private BigDecimal scoreWeight;
 
-    @AssertTrue(message = "stuff-exam.invalidFaultInfo")
+    @AssertTrue(message = "{stuff-exam.invalidFaultInfo}")
     public boolean isFaultInfoValid() {
         return FaultDataValidateUtil.isFaultInfoValid(faultInfo);
     }

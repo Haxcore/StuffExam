@@ -49,12 +49,12 @@ public class ExamConfigCreateReq implements Serializable {
     @Length(max = 1024, message = "{stuff-exam.testObjects}：{}")
     private String testObjects;
 
-    @AssertTrue(message = "stuff-exam.invalidQuestionType")
+    @AssertTrue(message = "{stuff-exam.invalidQuestionType}")
     public boolean isQuestionTypesValid() {
         return ExamConfigValidateUtil.isQuestionTypesValid(questionTypes);
     }
 
-    @AssertTrue(message = "stuff-exam.questionNum")
+    @AssertTrue(message = "{stuff-exam.questionNum}")
     public boolean isQuestionNumValid() {
         if (isQuestionTypesValid()) {
             return StuffExamCommonUtil.isQuestionNumValid(questionTypes);
