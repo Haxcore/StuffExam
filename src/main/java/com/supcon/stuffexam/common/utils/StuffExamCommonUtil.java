@@ -39,6 +39,7 @@ public class StuffExamCommonUtil {
         final String acceptLanguage = "Accept-Language";
         String lang = httpServletRequest.getHeader(acceptLanguage);
         httpRequest.header(acceptLanguage, lang);
+        log.warn("当前语言：{},httpRequest.headers:{}", lang, httpRequest.headers());
         return httpRequest;
     }
 
