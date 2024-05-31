@@ -319,6 +319,9 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         }
         final List<Long> stillGeneratingExamConfigIdS = new ArrayList<>();
         if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algGetTaskStatusResponseDTO.getCode())) {
+            if (algGetTaskStatusResponseDTO.getCode().equals(2002)) {
+                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algUploadFileInsufficient"));
+            }
             // 目前不处理这里的异常，因为会影响展示
 //            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回码异常，请联系管理员"));
             final List<Long> examConfigIdS = examConfigRespS.stream()
