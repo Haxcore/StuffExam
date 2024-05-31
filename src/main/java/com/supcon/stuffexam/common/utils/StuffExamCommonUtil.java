@@ -17,7 +17,6 @@ import java.util.Set;
 public class StuffExamCommonUtil {
 
     public static final String ACCEPT_LANGUAGE = "Accept-Language";
-    public static final String LANGUAGE = "language";
 
     private StuffExamCommonUtil() {}
 

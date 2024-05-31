@@ -18,9 +18,7 @@ public class StuffExamRequestUtil {
      * 生成form表单请求
      */
     public static HttpResponse multipartForm(String url, String userId, File[] files, HttpServletRequest httpServletRequest) {
-        return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createPost(url), httpServletRequest)
-            .contentType("multipart/form-data")
-            .form(StuffExamCommonUtil.LANGUAGE, httpServletRequest.getHeader(StuffExamCommonUtil.ACCEPT_LANGUAGE))
+        return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createPost(url), httpServletRequest).contentType("multipart/form-data")
             .form("files", files)
             .form("user_id", userId).execute();
     }

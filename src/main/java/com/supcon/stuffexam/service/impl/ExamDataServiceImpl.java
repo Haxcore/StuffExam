@@ -307,7 +307,6 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             final String getMarkUrl = stuffExamYmlConfig.getGetMarkUrl();
             final Map<String, Object> argsMap = new HashMap<>();
             argsMap.put("data", subjectiveScoreReqArgsMapList);
-            argsMap.put(StuffExamCommonUtil.LANGUAGE, httpServletRequest.getHeader(StuffExamCommonUtil.ACCEPT_LANGUAGE));
             final HttpResponse httpResponse;
             try {
                 httpResponse = StuffExamRequestUtil.json(getMarkUrl, argsMap, httpServletRequest);
