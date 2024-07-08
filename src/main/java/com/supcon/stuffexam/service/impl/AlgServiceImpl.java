@@ -42,10 +42,10 @@ public class AlgServiceImpl implements IAlgService {
     private final StuffExamYmlConfig stuffExamYmlConfig;
 
     @Override
-    public void fileUpload(List<File> files, HttpServletRequest httpServletRequest) {
+    public void fileUpload(List<File> files, List<String> filenames, HttpServletRequest httpServletRequest) {
         final HttpResponse httpResponse;
         try {
-            httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]), httpServletRequest);
+            httpResponse = StuffExamRequestUtil.multipartForm(stuffExamYmlConfig.getUploadFilesUrl(), stuffExamYmlConfig.getUserId(), files.toArray(new File[0]), filenames, httpServletRequest);
         } catch (Exception e) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algUploadFileButServerRefused"));
         }

@@ -35,9 +35,6 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.alg.url.get-task-status.path}")
     private String getTaskStatusUrl;
 
-    @Value(value = "${stuff-exam-app.alg.url.get-task-status.batch-size:4}")
-    private Integer taskStatusBatchSize;
-
     @Value(value = "${stuff-exam-app.auth.enable:false}")
     private Boolean isEnableAuth;
 
@@ -106,4 +103,13 @@ public class StuffExamYmlConfig {
 
     @Value(value = "${stuff-exam-app.use-fake:true}")
     private Boolean useFake;
+
+    @Value(value = "${stuff-exam-app.alg.ws.uri:ws://127.0.0.1:31234/supWs}")
+    private String algWSUri;
+
+    @Value(value = "${stuff-exam-app.alg.ws.shutdown-after-seconds:30000}")
+    private Long shutdownAfterSeconds;
+
+    @Value(value = "${stuff-exam-app.alg.ws.enable-retry:true}")
+    private Boolean enableRetryWS;
 }

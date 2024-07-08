@@ -8,6 +8,9 @@ import lombok.Getter;
 @Getter
 public enum ExamStateEnum {
 
+    // 生成失败
+    FAILED(-1),
+
     // 生成中
     GENERATING(1),
 

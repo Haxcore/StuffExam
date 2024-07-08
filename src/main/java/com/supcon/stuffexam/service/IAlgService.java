@@ -20,7 +20,7 @@ public interface IAlgService {
     /**
      * 文件上传
      */
-    void fileUpload(List<File> files, HttpServletRequest httpServletRequest);
+    void fileUpload(List<File> files, List<String> filenames, HttpServletRequest httpServletRequest);
 
     /**
      * 算法数据获取

@@ -72,7 +72,7 @@ public class QuestionTypeParseDTO {
         final List<ScoreTypeNumDTO> scoreTypeNumDTOS = ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
         BigDecimal ans = new BigDecimal(0);
         for (ScoreTypeNumDTO scoreTypeNumDTO : scoreTypeNumDTOS) {
-            ans = ans.add(scoreTypeNumDTO.getScore());
+            ans = ans.add(scoreTypeNumDTO.getScore().multiply(new BigDecimal(scoreTypeNumDTO.getNum())));
         }
         return ans;
     }

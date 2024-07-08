@@ -6,6 +6,7 @@ import com.alibaba.fastjson2.JSON;
 
 import javax.servlet.http.HttpServletRequest;
 import java.io.File;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -17,8 +18,9 @@ public class StuffExamRequestUtil {
     /**
      * 生成form表单请求
      */
-    public static HttpResponse multipartForm(String url, String userId, File[] files, HttpServletRequest httpServletRequest) {
+    public static HttpResponse multipartForm(String url, String userId, File[] files, List<String> filenames, HttpServletRequest httpServletRequest) {
         return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createPost(url), httpServletRequest).contentType("multipart/form-data")
+//            .header("filename", String.join(StringUtil.SEMICOLON, filenames))
             .form("files", files)
             .form("user_id", userId).execute();
     }

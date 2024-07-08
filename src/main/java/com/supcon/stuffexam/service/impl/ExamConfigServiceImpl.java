@@ -9,6 +9,7 @@ import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.supcon.stuffexam.common.enums.AlgResultStateEnum;
 import com.supcon.stuffexam.common.enums.ExamStateEnum;
 import com.supcon.stuffexam.common.enums.ExamTypeEnum;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
@@ -29,6 +30,7 @@ import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.stuffexam.entity.FaultData;
 import com.supcon.stuffexam.mapper.ExamConfigMapper;
+import com.supcon.stuffexam.netty.IWSMessageHandler;
 import com.supcon.stuffexam.service.*;
 import com.supcon.system.base.entity.AutoIdEntity;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
@@ -84,6 +86,14 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     private IFaultDataService faultDataService;
 
+    private IWSMessageHandler wsMessageHandler;
+
+    @Lazy
+    @Autowired
+    public void setWsMessageHandler(IWSMessageHandler wsMessageHandler) {
+        this.wsMessageHandler = wsMessageHandler;
+    }
+
     @Lazy
     @Autowired
     public void setFaultDataService(IFaultDataService faultDataService) {
@@ -109,6 +119,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         examConfig.setTestState(ExamStateEnum.GENERATING.getState());
         updateFiles(examConfig, files, httpServletRequest);
         examConfigMapper.insert(examConfig);
+        wsMessageHandler.startListening();
         return examConfig.getId();
     }
 
@@ -134,6 +145,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
             updateFiles(byId, files, httpServletRequest);
             byId.setTestState(ExamStateEnum.GENERATING.getState());
+            wsMessageHandler.startListening();
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
                 .collect(Collectors.toList())));
         }
@@ -156,13 +168,19 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
      */
     private void updateFiles(ExamConfig examConfig, MultipartFile[] files, HttpServletRequest httpServletRequest) {
         myFileService.isFileValid(files);
-        final String fileDTOStr = myFileService.fileUpload(files);
+        final String fileDTOStr;
+        try {
+            fileDTOStr = myFileService.fileUpload(files);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.uploadFileFailed"));
+        }
         // 请求算法数据
         final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(fileDTOStr);
-        algService.fileUpload(FileUtil.toTempFile(files), httpServletRequest);
+        final List<String> filenameList = fileDTOS.stream().map(FileDTO::getName)
+            .collect(Collectors.toList());
+        algService.fileUpload(FileUtil.toTempFile(files), filenameList, httpServletRequest);
         examConfig.setFileList(fileDTOStr);
-        algService.getExamPaper(examConfig, fileDTOS.stream().map(FileDTO::getName)
-            .collect(Collectors.toList()), httpServletRequest);
+        algService.getExamPaper(examConfig, filenameList, httpServletRequest);
     }
 
     /**
@@ -255,18 +273,16 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         boolean updateSuccess = false;
         if (CollUtil.isNotEmpty(generatingExamConfigRespS)) {
             // 计算总批次数
-            final int totalBatchNum = StuffExamCommonUtil.calcTotalBatchNum(generatingExamConfigRespS.size(), stuffExamYmlConfig.getTaskStatusBatchSize());
-            for (int batchIdx = 0; batchIdx < totalBatchNum; ++batchIdx) {
-                final List<ExamConfigResp> partitionExamConfigRespS = StuffExamCommonUtil.partition(generatingExamConfigRespS, batchIdx, stuffExamYmlConfig.getTaskStatusBatchSize());
-                final List<ExamConfig> examConfigs = batchReqTaskStatus(partitionExamConfigRespS, httpServletRequest);
-                if (CollUtil.isNotEmpty(examConfigs)) {
-                    updatingExamConfigS.addAll(examConfigs);
-                }
-            }
+//            final int totalBatchNum = StuffExamCommonUtil.calcTotalBatchNum(generatingExamConfigRespS.size(), stuffExamYmlConfig.getTaskStatusBatchSize());
+//            for (int batchIdx = 0; batchIdx < totalBatchNum; ++batchIdx) {
+//                final List<ExamConfigResp> partitionExamConfigRespS = StuffExamCommonUtil.partition(generatingExamConfigRespS, batchIdx, stuffExamYmlConfig.getTaskStatusBatchSize());
+            updatingExamConfigS.addAll(batchReqTaskStatus(generatingExamConfigRespS, httpServletRequest));
+//            }
             if (CollUtil.isNotEmpty(updatingExamConfigS)) {
                 updateSuccess = super.updateBatchById(updatingExamConfigS);
+                log.info("pageAuth-ExamConfig,generatingExamConfigRespS：{}，updatingExamConfigS:{}", generatingExamConfigRespS, updatingExamConfigS);
                 if (!updateSuccess) {
-                    log.error("pageAuth更新ExamConfig列表失败,updatingExamConfigS:{}", updatingExamConfigS);
+                    log.error("pageAuth-ExamConfig列表失败,updatingExamConfigS:{}", updatingExamConfigS);
                 }
             }
         }
@@ -318,29 +334,18 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algResultExtractFailed"));
         }
         final List<Long> stillGeneratingExamConfigIdS = new ArrayList<>();
-        if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algGetTaskStatusResponseDTO.getCode())) {
-            if (algGetTaskStatusResponseDTO.getCode().equals(2002)) {
-                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algUploadFileInsufficient"));
-            }
-            // 目前不处理这里的异常，因为会影响展示
-//            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回码异常，请联系管理员"));
-            final List<Long> examConfigIdS = examConfigRespS.stream()
-                .map(AutoIdEntity::getId).collect(Collectors.toList());
-            log.error("获取算法数据接口返回码异常,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigIdS, args, httpResponse.body());
-            stillGeneratingExamConfigIdS.addAll(examConfigIdS);
-        } else {
-            if (CollUtil.isEmpty(algGetTaskStatusResponseDTO.getData())) {
-                // 目前不处理这里的异常，因为会影响展示
-//            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回空数据，请联系管理员"));
-                final List<Long> examConfigIdS = examConfigRespS.stream()
-                    .map(AutoIdEntity::getId).collect(Collectors.toList());
-                log.error("获取算法数据接口返回空数据,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigIdS, args, httpResponse.body());
-                stillGeneratingExamConfigIdS.addAll(examConfigIdS);
-            } else {
-                for (int i = 0; i < examConfigRespS.size(); ++i) {
-                    final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigRespS.get(i));
-                    final List<QuestionDTO> questionDTOS = algGetTaskStatusResponseDTO.getData().get(i);
-                    if (CollUtil.isNotEmpty(questionDTOS)) {
+        final List<Integer> codes = algGetTaskStatusResponseDTO.getCodes();
+        final List<String> taskIds = algGetTaskStatusResponseDTO.getTaskIds();
+        final List<List<QuestionDTO>> algGetTaskStatusResponseDTOData = algGetTaskStatusResponseDTO.getData();
+        if (CollUtil.isNotEmpty(codes)) {
+            for (int idx = 0; idx < codes.size(); ++idx) {
+                final Integer code = codes.get(idx);
+                if (AlgResultStateEnum.SUCCESS.getState().equals(code)) {
+                    final String taskId = taskIds.get(idx);
+                    final List<QuestionDTO> questionDTOS = algGetTaskStatusResponseDTOData.get(idx);
+                    examConfigRespS.stream().filter(examConfigResp -> examConfigResp.getAlgTaskId().equals(taskId))
+                        .findFirst().ifPresent(examConfigResp -> {
+                        final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
                         // 说明生成完毕了
                         final AlgResultResponseDTO algResultResponseDTO = new AlgResultResponseDTO();
                         algResultResponseDTO.setCode(StuffExamCommonUtil.ALG_SUCCESS);
@@ -349,12 +354,60 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                         convertExamConfig.setAlgResult(JSON.toJSONString(algResultResponseDTO));
                         convertExamConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
                         updatingExamConfigList.add(convertExamConfig);
-                    } else {
-                        stillGeneratingExamConfigIdS.add(convertExamConfig.getId());
-                    }
+                    });
+                } else if (AlgResultStateEnum.FAILED.getState().equals(code)) {
+                    final String taskId = taskIds.get(idx);
+                    examConfigRespS.stream().filter(examConfigResp -> examConfigResp.getAlgTaskId().equals(taskId))
+                        .findFirst().ifPresent(examConfigResp -> {
+                        final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
+                        // 说明生成完毕了
+                        convertExamConfig.setTestState(ExamStateEnum.FAILED.getState());
+                        updatingExamConfigList.add(convertExamConfig);
+                    });
+                } else {
+                    final String taskId = taskIds.get(idx);
+                    examConfigRespS.stream().filter(examConfigResp -> examConfigResp.getAlgTaskId().equals(taskId))
+                        .findFirst().ifPresent(examConfigResp -> stillGeneratingExamConfigIdS.add(examConfigResp.getId()));
                 }
             }
         }
+//        if (!StuffExamCommonUtil.ALG_SUCCESS.equals(algGetTaskStatusResponseDTO.getCode())) {
+//            if (algGetTaskStatusResponseDTO.getCode().equals(2002)) {
+//                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algUploadFileInsufficient"));
+//            }
+//            // 目前不处理这里的异常，因为会影响展示
+////            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回码异常，请联系管理员"));
+//            final List<Long> examConfigIdS = examConfigRespS.stream()
+//                .map(AutoIdEntity::getId).collect(Collectors.toList());
+//            log.error("获取算法数据接口返回码异常,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigIdS, args, httpResponse.body());
+//            stillGeneratingExamConfigIdS.addAll(examConfigIdS);
+//        } else {
+//            if (CollUtil.isEmpty(algGetTaskStatusResponseDTO.getData())) {
+//                // 目前不处理这里的异常，因为会影响展示
+////            throw new ServerException(ServerCodeMessage.serverError("获取算法数据接口返回空数据，请联系管理员"));
+//                final List<Long> examConfigIdS = examConfigRespS.stream()
+//                    .map(AutoIdEntity::getId).collect(Collectors.toList());
+//                log.error("获取算法数据接口返回空数据,ExamConfigIdS:{},请求体：{}，接口返回：{}", examConfigIdS, args, httpResponse.body());
+//                stillGeneratingExamConfigIdS.addAll(examConfigIdS);
+//            } else {
+//                for (int i = 0; i < examConfigRespS.size(); ++i) {
+//                    final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigRespS.get(i));
+//                    final List<QuestionDTO> questionDTOS = algGetTaskStatusResponseDTO.getData().get(i);
+//                    if (CollUtil.isNotEmpty(questionDTOS)) {
+//                        // 说明生成完毕了
+//                        final AlgResultResponseDTO algResultResponseDTO = new AlgResultResponseDTO();
+//                        algResultResponseDTO.setCode(StuffExamCommonUtil.ALG_SUCCESS);
+//                        algResultResponseDTO.setMsg("success");
+//                        algResultResponseDTO.setData(questionDTOS);
+//                        convertExamConfig.setAlgResult(JSON.toJSONString(algResultResponseDTO));
+//                        convertExamConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
+//                        updatingExamConfigList.add(convertExamConfig);
+//                    } else {
+//                        stillGeneratingExamConfigIdS.add(convertExamConfig.getId());
+//                    }
+//                }
+//            }
+//        }
         if (CollUtil.isNotEmpty(stillGeneratingExamConfigIdS)) {
             log.warn("ExamConfigIdS:{}仍然在生成中，请求taskId列表大小：{}，接口返回data列表大小：{}", stillGeneratingExamConfigIdS,
                 examConfigRespS.size(), algGetTaskStatusResponseDTO.getData().size());
@@ -373,6 +426,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         }
         updateExam(byId, httpServletRequest);
         byId.setTestState(ExamStateEnum.GENERATING.getState());
+        wsMessageHandler.startListening();
         return examConfigMapper.updateById(byId) > 0;
     }
 

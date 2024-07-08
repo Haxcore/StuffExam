@@ -51,7 +51,7 @@ public class ExamConfigResp extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "考试对象", example = "考试对象")
     private String testObjects;
 
-    @ApiModelProperty(value = "状态，1-生成中，2-待发布，3-已发布")
+    @ApiModelProperty(value = "状态，-1-生成失败，1-生成中，2-待发布，3-已发布")
     private Integer testState;
 
     @ApiModelProperty(value = "算法返回结果(无答案的)")

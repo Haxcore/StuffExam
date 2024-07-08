@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -65,19 +66,19 @@ public class MyFileServiceImpl implements IMyFileService {
     }
 
     @Override
-    public String fileUpload(MultipartFile file) {
+    public String fileUpload(MultipartFile file) throws IOException {
         try {
             final String path = fileService.uploadFromWeb(FileStorageEnum.MINIO, file);
             final String originalFilename = file.getOriginalFilename();
             return FileDTO.toFileDTOJsonStr(originalFilename, path);
         } catch (Exception e) {
             log.error("上传文件失败，", e);
+            throw e;
         }
-        return null;
     }
 
     @Override
-    public String fileUpload(MultipartFile[] files) {
+    public String fileUpload(MultipartFile[] files) throws IOException {
         final List<String> fileDTOList = new ArrayList<>();
         for (MultipartFile file : files) {
             fileDTOList.add(fileUpload(file));

@@ -1,16 +1,16 @@
 package com.supcon.stuffexam.dto.alg;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import lombok.Data;
 
 import java.util.List;
 
 @Data
 public class AlgGetTaskStatusResponseDTO {
-    private Integer code;
+    private List<Integer> codes;
 
-    private String msg;
-
-    private Integer status;
+    @JsonAlias(value = {"task_ids", "taskIds"})
+    private List<String> taskIds;
 
     private List<List<QuestionDTO>> data;
 }

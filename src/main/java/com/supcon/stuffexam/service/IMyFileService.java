@@ -2,6 +2,7 @@ package com.supcon.stuffexam.service;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -26,13 +27,13 @@ public interface IMyFileService {
      * 文件上传
      * @return
      */
-    String fileUpload(MultipartFile file);
+    String fileUpload(MultipartFile file) throws IOException;
 
     /**
      * 文件上传
      * @return
      */
-    String fileUpload(MultipartFile[] files);
+    String fileUpload(MultipartFile[] files) throws IOException;
 
     /**
      * 删除文件

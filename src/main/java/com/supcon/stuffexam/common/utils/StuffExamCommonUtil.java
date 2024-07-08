@@ -80,20 +80,20 @@ public class StuffExamCommonUtil {
         return resList;
     }
 
-    /**
-     * 计算总批次数
-     * @param listSize 列表大小
-     * @param batchSize 单批次大小
-     * @return
-     */
-    public static int calcTotalBatchNum(int listSize, int batchSize) {
-        int x = listSize / batchSize;
-        final int m = listSize % batchSize;
-        if (m != 0) {
-            x += 1;
-        }
-        return x;
-    }
+//    /**
+//     * 计算总批次数
+//     * @param listSize 列表大小
+//     * @param batchSize 单批次大小
+//     * @return
+//     */
+//    public static int calcTotalBatchNum(int listSize, int batchSize) {
+//        int x = listSize / batchSize;
+//        final int m = listSize % batchSize;
+//        if (m != 0) {
+//            x += 1;
+//        }
+//        return x;
+//    }
 
 //    /**
 //     * 获取管理员token
