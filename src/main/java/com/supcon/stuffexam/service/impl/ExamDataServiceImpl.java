@@ -329,7 +329,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             }
             if (CollUtil.isNotEmpty(subjectiveScoreResponseDTO.getData())) {
                 log.warn("获取主观题得分：{}", subjectiveScoreResponseDTO);
-                for (int idx = 0; idx <= subjectiveScoreResponseDTO.getData().size(); ++idx) {
+                for (int idx = 0; idx < subjectiveScoreResponseDTO.getData().size(); ++idx) {
                     final SubjectiveScoreResponseDTO.MarkDTO dataDTO = subjectiveScoreResponseDTO.getData().get(idx);
                     ans = ans.add(dataDTO.getMark());
                     subjectiveQuestionS.get(idx).setAnswerScore(dataDTO.getMark());
