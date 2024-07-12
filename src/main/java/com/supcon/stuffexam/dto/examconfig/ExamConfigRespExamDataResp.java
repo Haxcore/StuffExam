@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * <p>
- * 考试配置表
+ * 考试数据表
  * </p>
  *
  * @author qyf

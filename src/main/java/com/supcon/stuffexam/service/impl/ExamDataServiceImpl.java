@@ -263,6 +263,8 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     private BigDecimal calcScore(List<QuestionTestManDTO> questionTestManDTOS, List<QuestionDTO> answer, List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS, HttpServletRequest httpServletRequest) {
         BigDecimal ans = new BigDecimal(0);
         final List<Map<String, Object>> subjectiveScoreReqArgsMapList = new ArrayList<>();
+        // 主观题题目，用于后续赋分用
+        List<QuestionTestManDTO> subjectiveQuestionS = new ArrayList<>();
         for (QuestionTestManDTO questionTestManDTO : questionTestManDTOS) {
             // 找到答案
             final QuestionDTO questionDTO = answer.stream().filter(questionAns -> questionAns.getType().equals(questionTestManDTO.getType()) &&
@@ -278,11 +280,15 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
                 log.error("没有{}的题型", questionTestManDTO.getType());
                 continue;
             }
+            questionTestManDTO.setQuestionScore(typeNumDTO.getScore());
             if (QuestionTypeEnum.MULTIPLE_CHOICE.getCode().equals(questionTestManDTO.getType()) ||
                 QuestionTypeEnum.TRUE_FALSE.getCode().equals(questionTestManDTO.getType()) ||
                 QuestionTypeEnum.BLANK_FILLING.getCode().equals(questionTestManDTO.getType())) {
                 if (testManAnswerOk(questionTestManDTO.getAnswer(), questionDTO.getAnswer())) {
                     ans = ans.add(typeNumDTO.getScore());
+                    questionTestManDTO.setAnswerScore(typeNumDTO.getScore());
+                } else {
+                    questionTestManDTO.setAnswerScore(BigDecimal.ZERO);
                 }
             } else if (QuestionTypeEnum.SUBJECTIVE.getCode().equals(questionTestManDTO.getType())) {
                 final JSONArray trueAnswerArray = JSON.parseArray(questionDTO.getAnswer());
@@ -301,6 +307,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
                 dataMap.put("answer", trueAnswer);
                 dataMap.put("user_answer", testManAnswer);
                 subjectiveScoreReqArgsMapList.add(dataMap);
+                subjectiveQuestionS.add(questionTestManDTO);
             }
         }
         if (CollUtil.isNotEmpty(subjectiveScoreReqArgsMapList)) {
@@ -322,8 +329,10 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             }
             if (CollUtil.isNotEmpty(subjectiveScoreResponseDTO.getData())) {
                 log.warn("获取主观题得分：{}", subjectiveScoreResponseDTO);
-                for (SubjectiveScoreResponseDTO.MarkDTO dataDTO : subjectiveScoreResponseDTO.getData()) {
+                for (int idx = 0; idx <= subjectiveScoreResponseDTO.getData().size(); ++idx) {
+                    final SubjectiveScoreResponseDTO.MarkDTO dataDTO = subjectiveScoreResponseDTO.getData().get(idx);
                     ans = ans.add(dataDTO.getMark());
+                    subjectiveQuestionS.get(idx).setAnswerScore(dataDTO.getMark());
                 }
             }
         }

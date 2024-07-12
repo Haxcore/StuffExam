@@ -58,6 +58,9 @@ public class ExamConfig extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "状态，-1-生成失败，1-生成中，2-待发布，3-已发布")
     private Integer testState;
 
+    @ApiModelProperty(value = "算法试题生成失败原因")
+    private String algFailReason;
+
     @ApiModelProperty(value = "算法返回结果")
     private String algResult;
 

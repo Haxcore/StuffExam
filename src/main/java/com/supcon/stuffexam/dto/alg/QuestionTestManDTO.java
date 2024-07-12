@@ -6,6 +6,7 @@ import lombok.Data;
 
 import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.NotBlank;
+import java.math.BigDecimal;
 
 /**
  * 测验人提交的问题答案DTO
@@ -24,6 +25,12 @@ public class QuestionTestManDTO {
     @ApiModelProperty(value = "答案")
     @NotBlank(message = "{stuff-exam.answer}: {}")
     private String answer;
+
+    @ApiModelProperty(value = "问题分数")
+    private BigDecimal questionScore;
+
+    @ApiModelProperty(value = "答题分数")
+    private BigDecimal answerScore;
 
     @AssertTrue(message = "{stuff-exam.invalidAnswer}")
     public boolean isAnswerValid() {

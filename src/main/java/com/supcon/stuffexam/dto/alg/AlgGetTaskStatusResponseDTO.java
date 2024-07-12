@@ -12,5 +12,7 @@ public class AlgGetTaskStatusResponseDTO {
     @JsonAlias(value = {"task_ids", "taskIds"})
     private List<String> taskIds;
 
+    private List<String> msg;
+
     private List<List<QuestionDTO>> data;
 }

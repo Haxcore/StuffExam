@@ -36,6 +36,14 @@ public class StuffExamRequestUtil {
     /**
      * 生成json请求
      */
+    public static HttpResponse json(String url, Map<String, Object> args, HttpServletRequest httpServletRequest, Integer timeoutMilliseconds) {
+        return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createPost(url).timeout(timeoutMilliseconds), httpServletRequest)
+            .contentType("application/json").body(JSON.toJSONString(args)).execute();
+    }
+
+    /**
+     * 生成json请求
+     */
     public static HttpResponse json(String url, String args, HttpServletRequest httpServletRequest) {
         return StuffExamCommonUtil.setHeaderAcceptLanguage(HttpUtil.createPost(url), httpServletRequest)
             .contentType("application/json").body(args).execute();

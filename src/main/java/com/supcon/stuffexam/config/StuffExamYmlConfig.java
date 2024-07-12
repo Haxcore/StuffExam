@@ -35,6 +35,12 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.alg.url.get-task-status.path}")
     private String getTaskStatusUrl;
 
+    @Value(value = "${stuff-exam-app.alg.page-auth-timeout-milliseconds:30000}")
+    private Integer algPageAuthTimeoutMilliseconds;
+
+    @Value(value = "${stuff-exam-app.alg.timeout-seconds:600}")
+    private Integer algTimeoutSeconds;
+
     @Value(value = "${stuff-exam-app.auth.enable:false}")
     private Boolean isEnableAuth;
 

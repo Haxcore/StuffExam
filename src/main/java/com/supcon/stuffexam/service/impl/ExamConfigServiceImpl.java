@@ -39,6 +39,7 @@ import com.supcon.systemcommon.exception.ClientException;
 import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
 import com.supcon.systemcommon.exception.code.ServerCodeMessage;
+import com.supcon.systemcomponent.i18n.utils.MessageUtil;
 import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoRoleDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
@@ -54,7 +55,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
@@ -82,11 +85,54 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     private final StuffExamYmlConfig stuffExamYmlConfig;
 
+    private final MessageUtil messageUtil;
+
     private IExamDataService examDataService;
 
     private IFaultDataService faultDataService;
 
     private IWSMessageHandler wsMessageHandler;
+
+    // task_id对应系统时间，用于记录开始生成考题时间，超过n分钟则超时
+    private static final Map<String, LocalDateTime> TASK_ID_START_TIME_MAP = new ConcurrentHashMap<>();
+
+    // 算法超时国际化编码
+    private static final String ALG_TIMEOUT_MESSAGE_CODE = "stuff-exam.modelNoResponse";
+
+    /**
+     * 追加taskId，表时申请算法服务生成考题
+     * @param taskId
+     * @param startTime
+     */
+    private void appendTaskId(String oldTaskId, String taskId, LocalDateTime startTime) {
+        if (CharSequenceUtil.isNotBlank(oldTaskId)) {
+            TASK_ID_START_TIME_MAP.remove(oldTaskId);
+        }
+        TASK_ID_START_TIME_MAP.put(taskId, startTime);
+    }
+
+    /**
+     * 是否超时
+     * @param taskId
+     * @param systemNowTime
+     */
+    private boolean isTimeout(String taskId, LocalDateTime systemNowTime, Integer timeoutSeconds) {
+        final LocalDateTime startTime = TASK_ID_START_TIME_MAP.computeIfAbsent(taskId, x -> LocalDateTime.now());
+        final boolean isTimeout = startTime.plusSeconds(timeoutSeconds).isBefore(systemNowTime);
+        if (isTimeout) {
+            TASK_ID_START_TIME_MAP.remove(taskId);
+        }
+        return isTimeout;
+    }
+
+    /**
+     * 生成成功或失败都需要删除taskId记录
+     */
+    private void clearTaskId(String taskId) {
+        if (CharSequenceUtil.isNotBlank(taskId)) {
+            TASK_ID_START_TIME_MAP.remove(taskId);
+        }
+    }
 
     @Lazy
     @Autowired
@@ -114,11 +160,13 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     @Override
     public Long saveObj(MultipartFile[] files, @SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq, HttpServletRequest httpServletRequest) {
+        final LocalDateTime localDateTime = LocalDateTime.now();
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigCreateReq);
         examConfig.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
         examConfig.setTestState(ExamStateEnum.GENERATING.getState());
         updateFiles(examConfig, files, httpServletRequest);
         examConfigMapper.insert(examConfig);
+        appendTaskId(null, examConfig.getAlgTaskId(), localDateTime);
         wsMessageHandler.startListening();
         return examConfig.getId();
     }
@@ -137,14 +185,17 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     @Override
     public boolean updateObj(MultipartFile[] files, @UpdateColValCheck(typeClazz = ExamConfig.class) ExamConfigUpdateReq examConfigUpdateReq, HttpServletRequest httpServletRequest) {
+        final LocalDateTime localDateTime = LocalDateTime.now();
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigUpdateReq);
         final ExamConfig byId = CommonUtil.tryGetById(this, examConfigUpdateReq.getId());
         final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(byId.getFileList());
         byId.toExamConfig(examConfig);
         if (Boolean.TRUE.equals(examConfigUpdateReq.getIsUpdateFiles()) &&
             ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
+            final String oldAlgTaskId = byId.getAlgTaskId();
             updateFiles(byId, files, httpServletRequest);
             byId.setTestState(ExamStateEnum.GENERATING.getState());
+            appendTaskId(oldAlgTaskId, byId.getAlgTaskId(), localDateTime);
             wsMessageHandler.startListening();
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
                 .collect(Collectors.toList())));
@@ -211,6 +262,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(examConfig.getFileList());
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
                 .collect(Collectors.toList())));
+            clearTaskId(examConfig.getAlgTaskId());
         } else if (ExamTypeEnum.OPERATE.getType().equals(examConfig.getExamType())) {
             // 删除所有故障项
             supExecutor.execute(() -> {
@@ -295,6 +347,11 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                     // 更新algRes以及testState
                     examConfigResp.setAlgResult(updatingExamConfig.getAlgResult());
                     examConfigResp.setTestState(updatingExamConfig.getTestState());
+                    examConfigResp.setAlgFailReason(updatingExamConfig.getAlgFailReason());
+                    if (ALG_TIMEOUT_MESSAGE_CODE.equals(updatingExamConfig.getAlgFailReason())) {
+                        final String msg = messageUtil.get(ALG_TIMEOUT_MESSAGE_CODE);
+                        examConfigResp.setAlgFailReason(msg);
+                    }
                 });
             }
             ExamConfigRespCommonMethodUtil.fillExamConfigResp(examConfigResp);
@@ -309,6 +366,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
      * 批处理请求算法生成数据
      */
     private List<ExamConfig> batchReqTaskStatus(List<ExamConfigResp> examConfigRespS, HttpServletRequest httpServletRequest) {
+        final LocalDateTime localDateTime = LocalDateTime.now();
         // 生成完毕的ExamConfig列表
         final List<ExamConfig> updatingExamConfigList = new ArrayList<>();
 
@@ -336,12 +394,14 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         final List<Long> stillGeneratingExamConfigIdS = new ArrayList<>();
         final List<Integer> codes = algGetTaskStatusResponseDTO.getCodes();
         final List<String> taskIds = algGetTaskStatusResponseDTO.getTaskIds();
+        final List<String> msgList = algGetTaskStatusResponseDTO.getMsg();
         final List<List<QuestionDTO>> algGetTaskStatusResponseDTOData = algGetTaskStatusResponseDTO.getData();
         if (CollUtil.isNotEmpty(codes)) {
             for (int idx = 0; idx < codes.size(); ++idx) {
                 final Integer code = codes.get(idx);
+                final String taskId = taskIds.get(idx);
+                final String msg = msgList.get(idx);
                 if (AlgResultStateEnum.SUCCESS.getState().equals(code)) {
-                    final String taskId = taskIds.get(idx);
                     final List<QuestionDTO> questionDTOS = algGetTaskStatusResponseDTOData.get(idx);
                     examConfigRespS.stream().filter(examConfigResp -> examConfigResp.getAlgTaskId().equals(taskId))
                         .findFirst().ifPresent(examConfigResp -> {
@@ -353,19 +413,29 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                         algResultResponseDTO.setData(questionDTOS);
                         convertExamConfig.setAlgResult(JSON.toJSONString(algResultResponseDTO));
                         convertExamConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
+                        convertExamConfig.setAlgFailReason(msg);
                         updatingExamConfigList.add(convertExamConfig);
                     });
                 } else if (AlgResultStateEnum.FAILED.getState().equals(code)) {
-                    final String taskId = taskIds.get(idx);
                     examConfigRespS.stream().filter(examConfigResp -> examConfigResp.getAlgTaskId().equals(taskId))
                         .findFirst().ifPresent(examConfigResp -> {
                         final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
-                        // 说明生成完毕了
+                        // 说明生成失败了
                         convertExamConfig.setTestState(ExamStateEnum.FAILED.getState());
+                        convertExamConfig.setAlgFailReason(msg);
+                        updatingExamConfigList.add(convertExamConfig);
+                    });
+                } else if (AlgResultStateEnum.GENERATING.getState().equals(code) &&
+                    isTimeout(taskId, localDateTime, stuffExamYmlConfig.getAlgTimeoutSeconds())) {
+                    examConfigRespS.stream().filter(examConfigResp -> examConfigResp.getAlgTaskId().equals(taskId))
+                        .findFirst().ifPresent(examConfigResp -> {
+                        final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
+                        // 说明超时了
+                        convertExamConfig.setTestState(ExamStateEnum.FAILED.getState());
+                        convertExamConfig.setAlgFailReason(ALG_TIMEOUT_MESSAGE_CODE);
                         updatingExamConfigList.add(convertExamConfig);
                     });
                 } else {
-                    final String taskId = taskIds.get(idx);
                     examConfigRespS.stream().filter(examConfigResp -> examConfigResp.getAlgTaskId().equals(taskId))
                         .findFirst().ifPresent(examConfigResp -> stillGeneratingExamConfigIdS.add(examConfigResp.getId()));
                 }
@@ -417,6 +487,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     @Override
     public Boolean regenerate(IdDTO idDTO, HttpServletRequest httpServletRequest) {
+        final LocalDateTime localDateTime = LocalDateTime.now();
         final ExamConfig byId = super.getById(idDTO.getId());
         if (byId == null) {
             throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.configDoesNotExist"));
@@ -424,8 +495,10 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         if (!ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
             throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.cannotRegenerate"));
         }
+        final String oldAlgTaskId = byId.getAlgTaskId();
         updateExam(byId, httpServletRequest);
         byId.setTestState(ExamStateEnum.GENERATING.getState());
+        appendTaskId(oldAlgTaskId, byId.getAlgTaskId(), localDateTime);
         wsMessageHandler.startListening();
         return examConfigMapper.updateById(byId) > 0;
     }
