@@ -348,11 +348,11 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                     examConfigResp.setAlgResult(updatingExamConfig.getAlgResult());
                     examConfigResp.setTestState(updatingExamConfig.getTestState());
                     examConfigResp.setAlgFailReason(updatingExamConfig.getAlgFailReason());
-                    if (ALG_TIMEOUT_MESSAGE_CODE.equals(updatingExamConfig.getAlgFailReason())) {
-                        final String msg = messageUtil.get(ALG_TIMEOUT_MESSAGE_CODE);
-                        examConfigResp.setAlgFailReason(msg);
-                    }
                 });
+            }
+            if (ALG_TIMEOUT_MESSAGE_CODE.equals(examConfigResp.getAlgFailReason())) {
+                final String msg = messageUtil.get(ALG_TIMEOUT_MESSAGE_CODE);
+                examConfigResp.setAlgFailReason(msg);
             }
             ExamConfigRespCommonMethodUtil.fillExamConfigResp(examConfigResp);
             final ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
