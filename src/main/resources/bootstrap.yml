@@ -63,7 +63,7 @@ validate-component-checker:
     route: com.supcon.stuffexam.service.impl..*ServiceImpl.*(..)
   flow-limit:
     enabled: true
-    qps-count: 1
+    qps-count: 10
     once-per-request-effective-time: 60
     sentinel-package-scan-route: classpath:com/supcon/stuffexam/controller/**/*.class
   scheduler-executor-custom:

@@ -98,7 +98,6 @@ public class ExamDataController extends BasicController {
     @ApiOperation("开始考试")
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试数据表-开始考试", operateType = OperateTypeEnum.LOG_TYPE_ADD)
-    @FlowLimit
     public SupResult<Boolean> startExam(@PathVariable("examConfigId") Long examConfigId){
         final LoginInfoUserDTO user = BasicController.getUser();
         return status(examDataService.startExam(examConfigId, user));
