@@ -5,6 +5,7 @@ import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
+import com.supcon.stuffexam.dto.examdata.OperateExamDataCreateReq;
 import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.system.base.entity.basic.BasicController;
 import com.supcon.systembase.logapi.annotation.SysServiceLog;
@@ -113,12 +114,12 @@ public class ExamDataController extends BasicController {
      * @author qyf
      * @date 2024-05-12
      */
-    @GetMapping("calcOperateTotal/{examConfigId}")
+    @PostMapping("calcOperateTotal")
     @ApiOperation("计算操作考试总分")
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试数据表-计算操作考试总分", operateType = OperateTypeEnum.LOG_TYPE_ADD)
-    public SupResult<Long> calcOperateTotal(@PathVariable("examConfigId") Long examConfigId){
-        return data(examDataService.calcOperateTotal(examConfigId, BasicController.getUser()));
+    public SupResult<Long> calcOperateTotal(@Valid @RequestBody SupRequestBody<OperateExamDataCreateReq> body){
+        return data(examDataService.calcOperateTotal(body.getData(), BasicController.getUser()));
     }
 //
 //    /**

@@ -19,7 +19,9 @@
         <result column="test_count" property="testCount"/>
         <result column="score" property="score"/>
         <result column="answer" property="answer"/>
-            <result column="is_pass" property="isPass"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="is_pass" property="isPass"/>
     </resultMap>
 
     <!-- 通用查询结果列 -->
@@ -29,6 +31,6 @@
             update_time,
             create_by,
             update_by,
-        test_man, exam_type, exam_config_id, test_count, score, answer, is_pass
+        test_man, exam_type, exam_config_id, test_count, score, answer, start_time, end_time, is_pass
     </sql>
 </mapper>

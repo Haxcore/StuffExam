@@ -58,14 +58,14 @@ stuff-exam-app:
   alg:
     url:
       # 上传文件url
-      upload-files: http://10.30.71.129:8098/api/exam/upload_files
+      upload-files: http://10.16.11.25:8013/api/exam/upload_files
       # 请求算法数据url
-      get-exam-paper: http://10.30.71.129:8098/api/exam/get_exam_paper
+      get-exam-paper: http://10.16.11.25:8013/api/exam/get_exam_paper
       # 请求算法生成状态url
       get-task-status:
-        path: http://10.30.71.129:8098/api/exam/get_task_status
+        path: http://10.16.11.25:8013/api/exam/get_task_status
       # 计算主观题得分
-      get-mark-url: http://10.30.71.129:8098/api/subjective/get_mark
+      get-mark-url: http://10.16.11.25:8013/api/subjective/get_mark
   # 数字孪生部门
   DT:
     # 工程名

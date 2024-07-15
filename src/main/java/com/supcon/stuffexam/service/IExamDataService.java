@@ -5,6 +5,7 @@ import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataUpdateReq;
+import com.supcon.stuffexam.dto.examdata.OperateExamDataCreateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.system.base.entity.basic.IBasicService;
@@ -50,7 +51,7 @@ public interface IExamDataService extends IBasicService<ExamData> {
      * 操作型考试计算总分
      * @return
      */
-    Long calcOperateTotal(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO);
+    Long calcOperateTotal(OperateExamDataCreateReq operateExamDataCreateReq, LoginInfoUserDTO loginInfoUserDTO);
 
     /**
      * 用于操作型考试保存

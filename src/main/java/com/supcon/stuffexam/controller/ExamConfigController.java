@@ -1,5 +1,6 @@
 package com.supcon.stuffexam.controller;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -81,6 +83,10 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 1, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-分页列表查询", operateType = OperateTypeEnum.LOG_TYPE_LOOK, onlyExceptions = true)
     public SupResult<Page<ExamConfigResp>> pageAuth(@Valid @RequestBody SupRequestBody<Map<String, String>> body) throws Exception{
+        final String sort = body.getRequestBase().getSort();
+        if (CharSequenceUtil.isBlank(sort)) {
+            body.getRequestBase().setSort("-updateTime");
+        }
         if (AuthUtil.isNeedAuthCheck(BasicController.getUser(), stuffExamYmlConfig.getIsEnableAuth())) {
             log.error("非管理员请求pageAuth，返回空数据");
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.noPermission"));
@@ -182,7 +188,8 @@ public class ExamConfigController extends BasicController {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.noPermission"));
         }
         LambdaUpdateWrapper<ExamConfig> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.eq(ExamConfig::getId, id).set(ExamConfig::getTestState, ExamStateEnum.PUBLISHED.getState());
+        lambdaUpdateWrapper.eq(ExamConfig::getId, id).set(ExamConfig::getTestState, ExamStateEnum.PUBLISHED.getState())
+            .set(ExamConfig::getUpdateTime, LocalDateTime.now());
         examConfigService.update(null, lambdaUpdateWrapper);
         return status(true);
     }
@@ -202,7 +209,8 @@ public class ExamConfigController extends BasicController {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.noPermission"));
         }
         LambdaUpdateWrapper<ExamConfig> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        lambdaUpdateWrapper.eq(ExamConfig::getId, id).set(ExamConfig::getTestState, ExamStateEnum.TOBE_PUBLISHED.getState());
+        lambdaUpdateWrapper.eq(ExamConfig::getId, id).set(ExamConfig::getTestState, ExamStateEnum.TOBE_PUBLISHED.getState())
+            .set(ExamConfig::getUpdateTime, LocalDateTime.now());
         examConfigService.update(null, lambdaUpdateWrapper);
         return status(true);
     }

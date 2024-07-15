@@ -10,6 +10,7 @@ import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -89,6 +90,12 @@ public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "用户作答")
     private String answer;
 
+    @ApiModelProperty(value = "开始时间")
+    private LocalDateTime startTime;
+
+    @ApiModelProperty(value = "结束时间")
+    private LocalDateTime endTime;
+
     @ApiModelProperty(value = "是否通过，0-未通过，1-通过")
     private Integer isPass;
 
@@ -107,6 +114,8 @@ public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
                 .setTestCount(examData.getTestCount())
                 .setScore(examData.getScore())
                 .setAnswer(examData.getAnswer())
+                .setStartTime(examData.getStartTime())
+                .setEndTime(examData.getEndTime())
                 .setIsPass(examData.getIsPass());
         }
         return examConfigRespExamDataResp;

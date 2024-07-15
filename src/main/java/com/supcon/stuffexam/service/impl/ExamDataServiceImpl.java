@@ -25,6 +25,7 @@ import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataUpdateReq;
+import com.supcon.stuffexam.dto.examdata.OperateExamDataCreateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.stuffexam.entity.FaultData;
@@ -51,6 +52,7 @@ import org.springframework.stereotype.Service;
 
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -139,7 +141,9 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             examDataMapper.insert(examData);
             return examData.getId();
         } else {
-            byQuery.setTestCount(byQuery.getTestCount() + 1);
+            byQuery.setTestCount(byQuery.getTestCount() + 1)
+                .setStartTime(examData.getStartTime())
+                .setEndTime(examData.getEndTime());
             if (byQuery.getScore().compareTo(score) < 0) {
                 byQuery.setScore(score);
                 byQuery.setAnswer(JSON.toJSONString(examDataCreateReq.getQuestionTestManDTOS()));
@@ -149,6 +153,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             } else {
                 byQuery.setIsPass(IsPassEnum.YES.getState());
             }
+            byQuery.setUpdateTime(LocalDateTime.now());
             examDataMapper.updateById(byQuery);
             return byQuery.getId();
         }
@@ -156,7 +161,9 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     }
 
     @Override
-    public Long calcOperateTotal(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO) {
+    public Long calcOperateTotal(OperateExamDataCreateReq operateExamDataCreateReq, LoginInfoUserDTO loginInfoUserDTO) {
+        final Long examConfigId = operateExamDataCreateReq.getExamConfigId();
+
         final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, examConfigId, "stuff-exam.configDoesNotExist");
 
         final List<FaultData> faultDataS = faultDataService.list(Wrappers.lambdaQuery(FaultData.class)
@@ -188,6 +195,8 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         // 获取
         final ExamData examData = new ExamData();
         examData.setExamConfigId(examConfigId)
+            .setStartTime(operateExamDataCreateReq.getStartTime())
+            .setEndTime(operateExamDataCreateReq.getEndTime())
             .setScore(total);
         return examDataService.operateSaveObj(examConfig, examData, loginInfoUserDTO);
     }
@@ -222,7 +231,9 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             examDataMapper.insert(examData);
             return examData.getId();
         } else {
-            byQuery.setTestCount(byQuery.getTestCount() + 1);
+            byQuery.setTestCount(byQuery.getTestCount() + 1)
+                .setStartTime(examData.getStartTime())
+                .setEndTime(examData.getEndTime());
             if (byQuery.getScore().compareTo(examData.getScore()) < 0) {
                 byQuery.setScore(examData.getScore());
             }
@@ -231,6 +242,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
             } else {
                 byQuery.setIsPass(IsPassEnum.YES.getState());
             }
+            byQuery.setUpdateTime(LocalDateTime.now());
             examDataMapper.updateById(byQuery);
             return byQuery.getId();
         }

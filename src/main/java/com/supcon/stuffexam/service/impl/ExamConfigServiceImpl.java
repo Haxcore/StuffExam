@@ -200,6 +200,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
                 .collect(Collectors.toList())));
         }
+        byId.setUpdateTime(localDateTime);
         return examConfigMapper.updateById(byId) > 0;
     }
 
@@ -210,6 +211,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         if (CollUtil.isNotEmpty(faultDataUpdateReqs)) {
             faultDataService.updateBatchById(faultDataUpdateReqs.stream().map(FaultDataConvert.INSTANCE::convert).collect(Collectors.toSet())); // TODO 这里没有考虑重复的情况
         }
+        examConfig.setUpdateTime(LocalDateTime.now());
         return examConfigMapper.updateById(examConfig) > 0;
     }
 
@@ -500,6 +502,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         byId.setTestState(ExamStateEnum.GENERATING.getState());
         appendTaskId(oldAlgTaskId, byId.getAlgTaskId(), localDateTime);
         wsMessageHandler.startListening();
+        byId.setUpdateTime(localDateTime);
         return examConfigMapper.updateById(byId) > 0;
     }
 

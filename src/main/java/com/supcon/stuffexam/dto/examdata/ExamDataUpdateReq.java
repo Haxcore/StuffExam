@@ -9,6 +9,7 @@ import org.hibernate.validator.constraints.Range;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -48,6 +49,12 @@ public class ExamDataUpdateReq implements Serializable {
 
     @ApiModelProperty(value = "用户作答")
     private String answer;
+
+    @ApiModelProperty(value = "开始时间")
+    private LocalDateTime startTime;
+
+    @ApiModelProperty(value = "结束时间")
+    private LocalDateTime endTime;
 
     @ApiModelProperty(value = "是否通过，0-未通过，1-通过")
     private Integer isPass;
