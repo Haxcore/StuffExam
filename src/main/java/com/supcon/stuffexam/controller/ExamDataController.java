@@ -5,7 +5,6 @@ import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
-import com.supcon.stuffexam.dto.examdata.OperateExamDataCreateReq;
 import com.supcon.stuffexam.service.IExamDataService;
 import com.supcon.system.base.entity.basic.BasicController;
 import com.supcon.systembase.logapi.annotation.SysServiceLog;
@@ -89,6 +88,23 @@ public class ExamDataController extends BasicController {
 //    }
 
     /**
+     * <p>Title:开始考试</p>
+     * <p>Description:</p>
+     *
+     * @author qyf
+     * @date 2024-07-15
+     */
+    @GetMapping("startExam/{examConfigId}")
+    @ApiOperation("开始考试")
+    @ApiOperationSupport(order = 3, author = "qyf")
+    @SysServiceLog(moduleName = "考试数据表-开始考试", operateType = OperateTypeEnum.LOG_TYPE_ADD)
+    @FlowLimit
+    public SupResult<Boolean> startExam(@PathVariable("examConfigId") Long examConfigId){
+        final LoginInfoUserDTO user = BasicController.getUser();
+        return status(examDataService.startExam(examConfigId, user));
+    }
+
+    /**
      * <p>Title:新增</p>
      * <p>Description:</p>
      *
@@ -114,12 +130,12 @@ public class ExamDataController extends BasicController {
      * @author qyf
      * @date 2024-05-12
      */
-    @PostMapping("calcOperateTotal")
+    @GetMapping("calcOperateTotal/{examConfigId}")
     @ApiOperation("计算操作考试总分")
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试数据表-计算操作考试总分", operateType = OperateTypeEnum.LOG_TYPE_ADD)
-    public SupResult<Long> calcOperateTotal(@Valid @RequestBody SupRequestBody<OperateExamDataCreateReq> body){
-        return data(examDataService.calcOperateTotal(body.getData(), BasicController.getUser()));
+    public SupResult<Long> calcOperateTotal(@PathVariable("examConfigId") Long examConfigId){
+        return data(examDataService.calcOperateTotal(examConfigId, BasicController.getUser()));
     }
 //
 //    /**

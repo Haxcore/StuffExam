@@ -25,7 +25,6 @@ import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataUpdateReq;
-import com.supcon.stuffexam.dto.examdata.OperateExamDataCreateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.stuffexam.entity.FaultData;
@@ -54,6 +53,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -81,6 +81,9 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     private IFaultDataService faultDataService;
 
     private IFaultExamDataService faultExamDataService;
+
+    // 记录用户开始考试时间
+    private static final Map<String, Map<Long, LocalDateTime>> USER_EXAM_CONFIG_ID_TIME_MAP = new ConcurrentHashMap<>();
 
     @Lazy
     @Autowired
@@ -114,9 +117,12 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     @Override
     public Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO, HttpServletRequest httpServletRequest) {
+        final String username = loginInfoUserDTO.getUsername();
         dropDupAnswer(examDataCreateReq);
         ExamData examData = ExamDataConvert.INSTANCE.convert(examDataCreateReq);
-        final ExamData byQuery = conditionQuery(examDataCreateReq.getExamConfigId(), loginInfoUserDTO.getUsername());
+        examData.setStartTime(queryUserStartExamTime(username, examDataCreateReq.getExamConfigId()))
+            .setEndTime(LocalDateTime.now());
+        final ExamData byQuery = conditionQuery(examDataCreateReq.getExamConfigId(), username);
         // 计算分数
         final ExamConfig examConfig = examConfigService.getById(examDataCreateReq.getExamConfigId());
         if (examConfig == null) {
@@ -124,13 +130,13 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         }
         final AlgResultResponseDTO algResultResponseDTO = ExamConfigRespCommonMethodUtil.queryAnswer(examConfig.getAlgResult());
         final List<QuestionTypeParseDTO.ScoreTypeNumDTO> scoreTypeNumDTOS = QuestionTypeParseDTO.ScoreTypeNumDTO.toScoreTypeNumDTOS(examConfig.getQuestionTypes());
-        log.warn("ExamConfig:{}，username：{}，开始计算知识考试分数", examConfig, loginInfoUserDTO.getUsername());
+        log.warn("ExamConfig:{}，username：{}，开始计算知识考试分数", examConfig, username);
         final BigDecimal score = calcScore(examDataCreateReq.getQuestionTestManDTOS(), algResultResponseDTO.getData(), scoreTypeNumDTOS, httpServletRequest);
         if (byQuery == null) {
             examData.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
             examData.setScore(score);
             examData.setExamConfigId(examDataCreateReq.getExamConfigId());
-            examData.setTestMan(loginInfoUserDTO.getUsername());
+            examData.setTestMan(username);
             examData.setAnswer(JSON.toJSONString(examDataCreateReq.getQuestionTestManDTOS()));
             examData.setTestCount(1);
             if (examConfig.getPassMark().compareTo(score) > 0) {
@@ -161,9 +167,22 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
     }
 
     @Override
-    public Long calcOperateTotal(OperateExamDataCreateReq operateExamDataCreateReq, LoginInfoUserDTO loginInfoUserDTO) {
-        final Long examConfigId = operateExamDataCreateReq.getExamConfigId();
+    public LocalDateTime queryUserStartExamTime(String username, Long examConfigId) {
+        final LocalDateTime localDateTime = USER_EXAM_CONFIG_ID_TIME_MAP.computeIfAbsent(username, x -> new ConcurrentHashMap<>()).remove(examConfigId);
+        return localDateTime == null ? LocalDateTime.now() : localDateTime;
+    }
 
+    @Override
+    public Boolean startExam(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO) {
+        final String username = loginInfoUserDTO.getUsername();
+        USER_EXAM_CONFIG_ID_TIME_MAP.computeIfAbsent(username, x -> new ConcurrentHashMap<>())
+            .put(examConfigId, LocalDateTime.now());
+        return true;
+    }
+
+    @Override
+    public Long calcOperateTotal(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO) {
+        final String username = loginInfoUserDTO.getUsername();
         final ExamConfig examConfig = CommonUtil.tryGetById(examConfigService, examConfigId, "stuff-exam.configDoesNotExist");
 
         final List<FaultData> faultDataS = faultDataService.list(Wrappers.lambdaQuery(FaultData.class)
@@ -176,7 +195,7 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
         // 查询该考生所有的考试记录
         List<FaultExamData> faultExamDataS = faultExamDataService.list(Wrappers.lambdaQuery(FaultExamData.class)
-            .eq(FaultExamData::getTestMan, loginInfoUserDTO.getUsername()));
+            .eq(FaultExamData::getTestMan, username));
 
         // 查找这个考试配置下的所有的故障考试记录，用于计算考试总分数
         final Set<FaultExamData> otherFaultExamDataS = faultExamDataS.stream().filter(faultExamData -> faultDataIdSet.contains(faultExamData.getFaultDataId()))
@@ -195,8 +214,8 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         // 获取
         final ExamData examData = new ExamData();
         examData.setExamConfigId(examConfigId)
-            .setStartTime(operateExamDataCreateReq.getStartTime())
-            .setEndTime(operateExamDataCreateReq.getEndTime())
+            .setStartTime(queryUserStartExamTime(username, examConfigId))
+            .setEndTime(LocalDateTime.now())
             .setScore(total);
         return examDataService.operateSaveObj(examConfig, examData, loginInfoUserDTO);
     }

@@ -5,7 +5,6 @@ import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
 import com.supcon.stuffexam.dto.examdata.ExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataUpdateReq;
-import com.supcon.stuffexam.dto.examdata.OperateExamDataCreateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
 import com.supcon.system.base.entity.basic.IBasicService;
@@ -13,6 +12,7 @@ import com.supcon.systemcommon.entity.SupRequestBody;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
 
 import javax.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -48,10 +48,26 @@ public interface IExamDataService extends IBasicService<ExamData> {
     Long saveObj(ExamDataCreateReq examDataCreateReq, LoginInfoUserDTO loginInfoUserDTO, HttpServletRequest httpServletRequest);
 
     /**
+     * 查询用户开始某个考试的时间
+     * @param examConfigId
+     * @return
+     */
+    LocalDateTime queryUserStartExamTime(String username, Long examConfigId);
+
+    /**
+     * 开始考试
+     *
+     * @return 对象ID
+     * @author qyf
+     * @date 2024-07-15
+     */
+    Boolean startExam(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO);
+
+    /**
      * 操作型考试计算总分
      * @return
      */
-    Long calcOperateTotal(OperateExamDataCreateReq operateExamDataCreateReq, LoginInfoUserDTO loginInfoUserDTO);
+    Long calcOperateTotal(Long examConfigId, LoginInfoUserDTO loginInfoUserDTO);
 
     /**
      * 用于操作型考试保存
