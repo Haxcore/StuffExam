@@ -1,0 +1,9 @@
+# >>>>> 覆写基础框架默认值 <<<<<
+
+# 可覆盖配置项见 supcon-base 源码中 resouces/config/application-base-*.yml 配置文件内容
+# 示例：开启 /doc.html 的基础身份认证
+#knife4j:
+#  basic:
+#    enable: true
+#    username: admin
+#    password: 123456

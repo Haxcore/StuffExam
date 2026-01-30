@@ -1,0 +1,8 @@
+# 该文件存放预设配置项，默认情况下会在线上环境中使用
+
+# spring:
+#  servlet:
+#    multipart:
+#      max-file-size: 200MB
+#      max-request-size: 200MB
+

@@ -1,0 +1,120 @@
+# 该配置文件仅存放本地开发环境的配置项，线上环境会失效
+# 通常来说，线上环境需要全量复制此配置文件内的配置节并进行调整
+
+# spring:
+#   boot:
+#     admin:
+#       client:
+#         url: http://system-admin.obp:10004
+#         username: admin
+#         password: Supcon@1304
+#         instance:
+#           service-url: http://YOUR_APPLICATION_ADDRESS:PORT/
+
+#   datasource:
+#     driver-class-name: org.mariadb.jdbc.Driver
+#     url: jdbc:mariadb://localhost:3306/YOUR_DATABASE_NAME?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+#     username: root
+#     password: root
+spring:
+  redis:
+    host: gateway.supcon5t.com
+    port: 26379
+    database: 1
+  flyway:
+    # 是否开启
+    enabled: true
+    # 数据库非空时是否应用迁移
+    baseline-on-migrate: true
+    # 设置基线时的版本
+    baseline-version: 1.0.0
+sup:
+  manager:
+    addr: http://system-manager-obp-dev.supcon5t.com
+    #addr: http://10.30.73.51:30361
+
+    default-user:
+      enabled: true
+    register:
+      api:
+        authorized: false
+      enabled: false
+  file:
+    minio:
+      # 文件服务地址
+      addr: http://seak8sm1.supcon5t.com:30350
+      userName: admin
+      password: Supcon1304
+      bucket: ots
+  datasource:
+    username: root
+    password: Supcon1304
+    #    url: jdbc:mariadb://gateway.supcon5t.com:23306/stuff_exam?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    url: jdbc:mariadb://localhost:3306/stuff_exam?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    driver-class-name: org.mariadb.jdbc.Driver
+    validation-query: SELECT 1
+  #  websocket:
+  #    path: /supWs/dataPush
+  #    use-user-session-key: true
+  #    heartbeat: true
+  log:
+    addr: http://system-log-obp-dev.supcon5t.com
+stuff-exam-app:
+  # 算法部门
+  alg:
+    timeout-seconds: 1000
+    page-auth-timeout-milliseconds: 30000
+    url:
+      # 上传文件url
+      upload-files: http://supcon-exam-indu-dev.supcon5t.com/api/exam/upload_files
+      # 请求算法数据url
+      get-exam-paper: http://supcon-exam-indu-dev.supcon5t.com/api/exam/get_exam_paper
+      # 请求算法生成状态url
+      get-task-status:
+        path: http://supcon-exam-indu-dev.supcon5t.com/api/exam/get_task_status
+      # 计算主观题得分
+      get-mark-url: http://supcon-exam-indu-dev.supcon5t.com/api/subjective/get_mark
+      # 提交错题分析
+      analyze-mistakes: http://supcon-exam-indu-dev.supcon5t.com/api/exam/analyze_mistakes
+      # 查询错题分析状态
+      get-analysis-status: http://supcon-exam-indu-dev.supcon5t.com/api/exam/get_analysis_status
+  # 数字孪生部门
+  DT:
+    # 工程名
+    project-name: CO2压缩机
+    # 科目名
+    km: 开车
+    url:
+      # 通过工程名获取该工程下的所有故障
+      cloud-query-OTS-diagnose: http://10.30.71.202:1920/TranServer/cloudQueryOTSDiagnose
+      # 查询所有流程图列表
+      api-pics-type: http://10.30.71.202:8800/api/pics/type?id=1
+      # 流程图展示软链接
+      dashboard-flowchart: http://10.30.71.155:8800/hmi/view/index.html#/dashboard?flowchartId={}
+      # 开始考试接口
+      start-exam:
+        path: http://10.30.71.202:1920/TranServer/cloudSetExam
+        cus-args: "{'canLoadSnapshot': '0', 'examno': '开车0516', 'hmi': '', 'studentCode': 'admin', 'canChangeKM': '1', 'maxSpeed': '', 'remindertime': '0', 'reviewShow': '0', 'canReplay': '1', 'subProcess': '', 'taskIP': '10.30.71.202:8080', 'studentName': 'tx', 'dataConmmu': ''}"
+      # 下发故障接口
+      publish-fault-url:
+        path: http://10.30.71.202:1920/TranServer/cloudLoadOTSDiagnose
+      # 查询成绩接口
+      query-exam-result:
+        path: http://10.30.71.202:1920/TranServer/WebQueryScoreCache
+      # 查看详细步骤
+      query-step-detail: http://10.30.70.96:1920/TranServer/WebQueryScoreDetail
+      # 转化为OTSWeb考试
+      change-to-OTS-exam: http://127.0.0.1:81/mainFrame/trainWeb/changeToMyExam
+      # OTS平台成员同步
+      sync-Employee-OTS: http://127.0.0.1:81/mainFrame/webserver/rest/sync/syncTPTEmployee
+      # OTS平台角色组同步
+      sync-Role-OTS: http://127.0.0.1:81/mainFrame/webserver/rest/sync/syncTPTGroup
+      #同步角色下的人员数据至ots,每隔10分钟执行一次
+      expression: "0 0/10 * * * ?"
+      # 获取OTSWeb考试成绩
+      OTS-exam-score: http://127.0.0.1:81/mainFrame/trainWeb/getOTSExamScore
+  #上传文件个数
+  file:
+    file-limit: 5
+server:
+  port: 31712
