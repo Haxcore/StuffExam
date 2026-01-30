@@ -6,14 +6,22 @@ import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
+import com.alibaba.csp.sentinel.slots.block.BlockException;
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.AlgResultStateEnum;
 import com.supcon.stuffexam.common.enums.ExamStateEnum;
 import com.supcon.stuffexam.common.enums.ExamTypeEnum;
 import com.supcon.stuffexam.common.enums.IsPassEnum;
-import com.supcon.stuffexam.common.utils.*;
+import com.supcon.stuffexam.common.utils.AuthUtil;
+import com.supcon.stuffexam.common.utils.ExamConfigRespCommonMethodUtil;
+import com.supcon.stuffexam.common.utils.FileUtil;
+import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
+import com.supcon.stuffexam.common.utils.StuffExamRequestUtil;
+import com.supcon.stuffexam.config.MinioConfig;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.convert.examconfig.ExamConfigConvert;
 import com.supcon.stuffexam.convert.faultdata.FaultDataConvert;
@@ -22,19 +30,33 @@ import com.supcon.stuffexam.dto.alg.AlgResultResponseDTO;
 import com.supcon.stuffexam.dto.alg.QuestionDTO;
 import com.supcon.stuffexam.dto.alg.QuestionResponseDTO;
 import com.supcon.stuffexam.dto.common.IdDTO;
-import com.supcon.stuffexam.dto.examconfig.*;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigOperateCreateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigOperateUpdateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
+import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
 import com.supcon.stuffexam.dto.faultdata.FaultDataResp;
 import com.supcon.stuffexam.dto.faultdata.FaultDataUpdateReq;
 import com.supcon.stuffexam.dto.file.FileDTO;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.entity.ExamData;
+import com.supcon.stuffexam.entity.ExamTrainingInfo;
 import com.supcon.stuffexam.entity.FaultData;
 import com.supcon.stuffexam.mapper.ExamConfigMapper;
+import com.supcon.stuffexam.mapper.ExamTrainingInfoMapper;
 import com.supcon.stuffexam.netty.IWSMessageHandler;
-import com.supcon.stuffexam.service.*;
+import com.supcon.stuffexam.service.IAlgService;
+import com.supcon.stuffexam.service.IExamConfigService;
+import com.supcon.stuffexam.service.IExamDataService;
+import com.supcon.stuffexam.service.IFaultDataService;
+import com.supcon.stuffexam.service.IMyFileService;
 import com.supcon.system.base.entity.AutoIdEntity;
 import com.supcon.system.base.entity.basic.impl.BasicServiceImpl;
+import com.supcon.systemcommon.entity.MpPage;
 import com.supcon.systemcommon.entity.SupRequestBody;
+import com.supcon.systemcommon.entity.SupResult;
 import com.supcon.systemcommon.exception.ClientException;
 import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
@@ -43,12 +65,15 @@ import com.supcon.systemcomponent.i18n.utils.MessageUtil;
 import com.supcon.systemmanagerapi.dto.LoginInfoDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoRoleDTO;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
+import com.supcon.systemmanagerapi.feign.SystemManagerFeign;
+import com.supcon.systemmanagerapi.vo.UmsRoleVO;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.SaveColValCheck;
 import com.supcon.validatecomponentchecker.common.annotations.colvalcheck.UpdateColValCheck;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
 import com.supcon.validatecomponentchecker.common.utils.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -56,7 +81,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
@@ -87,11 +118,17 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     private final MessageUtil messageUtil;
 
+    private final MinioConfig minioConfig;
+
     private IExamDataService examDataService;
 
     private IFaultDataService faultDataService;
 
     private IWSMessageHandler wsMessageHandler;
+
+    private SystemManagerFeign systemManagerFeign;
+
+    private final ExamTrainingInfoMapper examTrainingInfoMapper;
 
     // task_id对应系统时间，用于记录开始生成考题时间，超过n分钟则超时
     private static final Map<String, LocalDateTime> TASK_ID_START_TIME_MAP = new ConcurrentHashMap<>();
@@ -152,6 +189,11 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         this.examDataService = examDataService;
     }
 
+    @Autowired
+    public void setSystemManagerFeign(SystemManagerFeign systemManagerFeign) {
+        this.systemManagerFeign = systemManagerFeign;
+    }
+
     @Override
     public ExamConfigResp getObj(Long id) {
         ExamConfig examConfig = examConfigMapper.selectById(id);
@@ -159,12 +201,14 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public Long saveObj(MultipartFile[] files, @SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq, HttpServletRequest httpServletRequest) {
+    public Long saveObj(@SaveColValCheck(typeClazz = ExamConfig.class) ExamConfigCreateReq examConfigCreateReq,
+                        HttpServletRequest httpServletRequest) {
         final LocalDateTime localDateTime = LocalDateTime.now();
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigCreateReq);
         examConfig.setExamType(ExamTypeEnum.ACKNOWLEDGE.getType());
         examConfig.setTestState(ExamStateEnum.GENERATING.getState());
-        updateFiles(examConfig, files, httpServletRequest);
+        examConfig.setSourceType(examConfigCreateReq.getSourceType() != null ? examConfigCreateReq.getSourceType() : 0);
+        updateFiles(examConfig, examConfigCreateReq.getFileList(), httpServletRequest);
         examConfigMapper.insert(examConfig);
         appendTaskId(null, examConfig.getAlgTaskId(), localDateTime);
         wsMessageHandler.startListening();
@@ -184,21 +228,41 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public boolean updateObj(MultipartFile[] files, @UpdateColValCheck(typeClazz = ExamConfig.class) ExamConfigUpdateReq examConfigUpdateReq, HttpServletRequest httpServletRequest) {
+    public boolean updateObj(@UpdateColValCheck(typeClazz = ExamConfig.class) ExamConfigUpdateReq examConfigUpdateReq, HttpServletRequest httpServletRequest) {
         final LocalDateTime localDateTime = LocalDateTime.now();
         ExamConfig examConfig = ExamConfigConvert.INSTANCE.convert(examConfigUpdateReq);
         final ExamConfig byId = CommonUtil.tryGetById(this, examConfigUpdateReq.getId());
         final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(byId.getFileList());
         byId.toExamConfig(examConfig);
+        boolean hasUpdated = false; // 新增一个标志位
+        // 根据数组下标编辑主观题
+        if (StringUtils.isNotBlank(examConfigUpdateReq.getUpdateQuestionObj()) &&
+            examConfigUpdateReq.getQuestionIndex() != null && examConfigUpdateReq.getQuestionIndex() != -1) {
+            JSONObject newQuestion = JSONObject.parseObject(examConfigUpdateReq.getUpdateQuestionObj());
+            JSONObject algResult = JSONObject.parseObject(byId.getAlgResult());
+            JSONArray questionArray = algResult.getJSONArray("data");
+
+            // 理论上，新题目会替换掉旧题目，因此需要判断是否真相等
+            if (!byId.judgeSubtiveQuestionChange(examConfigUpdateReq.getQuestionIndex(),newQuestion)) {
+                questionArray.set(examConfigUpdateReq.getQuestionIndex(), newQuestion);
+                algResult.put("data", questionArray);
+                byId.setAlgResult(algResult.toJSONString());
+                hasUpdated = true; // 题目内容有更新
+            }
+        }
         if (Boolean.TRUE.equals(examConfigUpdateReq.getIsUpdateFiles()) &&
             ExamTypeEnum.ACKNOWLEDGE.getType().equals(byId.getExamType())) {
             final String oldAlgTaskId = byId.getAlgTaskId();
-            updateFiles(byId, files, httpServletRequest);
+            updateFiles(byId, examConfigUpdateReq.getFileList(), httpServletRequest);
             byId.setTestState(ExamStateEnum.GENERATING.getState());
             appendTaskId(oldAlgTaskId, byId.getAlgTaskId(), localDateTime);
             wsMessageHandler.startListening();
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
                 .collect(Collectors.toList())));
+        }
+        // 只有真的有更新时才设置 hasUpdate
+        if (hasUpdated) {
+            byId.setHasUpdate(1);
         }
         byId.setUpdateTime(localDateTime);
         return examConfigMapper.updateById(byId) > 0;
@@ -217,23 +281,34 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
 
     /**
      * 更新上传文件公共方法
-     * @param files
+     * @param paths
      */
-    private void updateFiles(ExamConfig examConfig, MultipartFile[] files, HttpServletRequest httpServletRequest) {
-        myFileService.isFileValid(files);
-        final String fileDTOStr;
-        try {
-            fileDTOStr = myFileService.fileUpload(files);
-        } catch (Exception e) {
-            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.uploadFileFailed"));
-        }
+    private void updateFiles(ExamConfig examConfig, String paths, HttpServletRequest httpServletRequest) {
+        String[] pathList = paths.split(";");
         // 请求算法数据
-        final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(fileDTOStr);
-        final List<String> filenameList = fileDTOS.stream().map(FileDTO::getName)
-            .collect(Collectors.toList());
-        algService.fileUpload(FileUtil.toTempFile(files), filenameList, httpServletRequest);
+        final List<String> fileNameList = new ArrayList<>();
+        final List<String> fileDTOList = new ArrayList<>();
+        String bucket = minioConfig.getBucket();
+        for (String path : pathList) {
+            String name = "";
+            if (examConfig.getSourceType() == 0) {
+                // 知识库
+                name = path;
+            } else if (examConfig.getSourceType() == 1) {
+                // 本地
+                int bucketIndex = path.indexOf("/" + bucket + "/");
+                if (bucketIndex == -1 || bucketIndex + bucket.length() + 2 > path.length()) {
+                    log.error("未找到Bucket下的文件:" + path);
+                    continue;
+                }
+                name = path.substring(bucketIndex + bucket.length() + 2);
+            }
+            fileNameList.add(name);
+            fileDTOList.add(FileDTO.toFileDTOJsonStr(name, path));
+        }
+        final String fileDTOStr = CharSequenceUtil.join(StringUtil.SEMICOLON, fileDTOList);
         examConfig.setFileList(fileDTOStr);
-        algService.getExamPaper(examConfig, filenameList, httpServletRequest);
+        algService.getExamPaper(examConfig, fileNameList, httpServletRequest);
     }
 
     /**
@@ -249,7 +324,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
     }
 
     @Override
-    public boolean removeObjs(List<Long> ids) {
+    public boolean removeObjs(List<Long> ids,HttpServletRequest httpServletRequest) {
         if (ids.size() > 1) {
             throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.onlyOneConfigCanBeDeletedAtATime"));
         }
@@ -257,9 +332,16 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         if (examConfig == null) {
             throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.configDoesNotExist"));
         }
-        if (ExamStateEnum.PUBLISHED.getState().equals(examConfig.getTestState())) {
-            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.publishedConfigCannotBeDeleted"));
+//        if (ExamStateEnum.PUBLISHED.getState().equals(examConfig.getTestState())) {
+////            throw new ClientException(ClientCodeMessage.userParameterError("stuff-exam.publishedConfigCannotBeDeleted"));
+//
+//        }
+        //同步删除OTS考试
+        if(StringUtils.isNotBlank(examConfig.getOtsExamId())){
+            syncDeleteOTSExam(examConfig.getOtsExamId(),httpServletRequest);
+
         }
+
         if (ExamTypeEnum.ACKNOWLEDGE.getType().equals(examConfig.getExamType())) {
             final List<FileDTO> fileDTOS = FileDTO.toFileDTOS(examConfig.getFileList());
             supExecutor.execute(() -> myFileService.deleteFile(fileDTOS.stream().map(FileDTO::getPath)
@@ -318,6 +400,12 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         final Page<ExamConfigResp> examConfigRespPage = (Page<ExamConfigResp>) super.pageAutoQuery(body).convert(ExamConfigConvert.INSTANCE::convert);
         final List<ExamConfigResp> records = examConfigRespPage.getRecords();
 
+        for (ExamConfigResp examConfigResp : records) {
+            ExamTrainingInfo examTrainingInfo = examTrainingInfoMapper.queryByExamId(examConfigResp.getId());
+            if (examTrainingInfo != null) {
+                examConfigResp.setTrainingInfoId(examTrainingInfo.getId());
+            }
+        }
         final List<ExamConfigResp> generatingExamConfigRespS = records.stream()
             .filter(examConfigResp -> ExamStateEnum.GENERATING.getState().equals(examConfigResp.getTestState()) &&
                 CharSequenceUtil.isNotBlank(examConfigResp.getAlgTaskId())) // 有校验，taskId不可能为空
@@ -385,9 +473,10 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.queryAlgResultApiFailed"));
         }
-        final AlgGetTaskStatusResponseDTO algGetTaskStatusResponseDTO;
+        AlgGetTaskStatusResponseDTO algGetTaskStatusResponseDTO;
         try {
-            algGetTaskStatusResponseDTO = JSONUtil.toBean(httpResponse.body(), new TypeReference<AlgGetTaskStatusResponseDTO>() {
+            algGetTaskStatusResponseDTO = JSONUtil.toBean(
+                httpResponse.body(), new TypeReference<AlgGetTaskStatusResponseDTO>() {
             }, false);
         } catch (Exception e) {
             log.error("解析算法返回数据失败，", e);
@@ -397,14 +486,18 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         final List<Integer> codes = algGetTaskStatusResponseDTO.getCodes();
         final List<String> taskIds = algGetTaskStatusResponseDTO.getTaskIds();
         final List<String> msgList = algGetTaskStatusResponseDTO.getMsg();
-        final List<List<QuestionDTO>> algGetTaskStatusResponseDTOData = algGetTaskStatusResponseDTO.getData();
+        final List<List<String>> algGetTaskStatusResponseDTOData = algGetTaskStatusResponseDTO.getData();
         if (CollUtil.isNotEmpty(codes)) {
             for (int idx = 0; idx < codes.size(); ++idx) {
                 final Integer code = codes.get(idx);
                 final String taskId = taskIds.get(idx);
                 final String msg = msgList.get(idx);
                 if (AlgResultStateEnum.SUCCESS.getState().equals(code)) {
-                    final List<QuestionDTO> questionDTOS = algGetTaskStatusResponseDTOData.get(idx);
+                    List<QuestionDTO> questionDTOList = new ArrayList<>();
+                    final List<String> questionDTOS = algGetTaskStatusResponseDTOData.get(idx);
+                    for (String questionStr : questionDTOS) {
+                        questionDTOList.add(JSONUtil.toBean(questionStr, QuestionDTO.class));
+                    }
                     examConfigRespS.stream().filter(examConfigResp -> examConfigResp.getAlgTaskId().equals(taskId))
                         .findFirst().ifPresent(examConfigResp -> {
                         final ExamConfig convertExamConfig = ExamConfigConvert.INSTANCE.convert(examConfigResp);
@@ -412,7 +505,7 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
                         final AlgResultResponseDTO algResultResponseDTO = new AlgResultResponseDTO();
                         algResultResponseDTO.setCode(StuffExamCommonUtil.ALG_SUCCESS);
                         algResultResponseDTO.setMsg("success");
-                        algResultResponseDTO.setData(questionDTOS);
+                        algResultResponseDTO.setData(questionDTOList);
                         convertExamConfig.setAlgResult(JSON.toJSONString(algResultResponseDTO));
                         convertExamConfig.setTestState(ExamStateEnum.TOBE_PUBLISHED.getState());
                         convertExamConfig.setAlgFailReason(msg);
@@ -500,6 +593,8 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
         final String oldAlgTaskId = byId.getAlgTaskId();
         updateExam(byId, httpServletRequest);
         byId.setTestState(ExamStateEnum.GENERATING.getState());
+//        byId.setOtsExamId("");
+        byId.setHasUpdate(1);
         appendTaskId(oldAlgTaskId, byId.getAlgTaskId(), localDateTime);
         wsMessageHandler.startListening();
         byId.setUpdateTime(localDateTime);
@@ -545,5 +640,89 @@ public class ExamConfigServiceImpl extends BasicServiceImpl<ExamConfigMapper, Ex
             return ExamConfigRespExamDataResp.toExamConfigExamDataResp(examConfig, failedExamData);
         }).collect(Collectors.toList());
     }
+
+    @Override
+    public String changeToOTSExam(SupRequestBody<Map<String, String>> body, HttpServletRequest httpServletRequest) {
+        ExamConfig examConfig = examConfigMapper.selectById(body.getData().get("examConfigId"));
+        Map<String, Object> map = new HashMap<>();
+        map.put("type", "changeToOTSExam");
+        map.put("examObj", examConfig);
+        map.put("employeeId", body.getData().get("employeeId"));
+        map.put("roleName", examConfig.getTestObjects());
+        if (StringUtils.isNotBlank(examConfig.getExaminee())) {
+            map.put("examinee", examConfig.getExaminee());
+        }
+
+        HttpResponse httpResponse;
+        if (StringUtils.isNotBlank(examConfig.getTestObjects())) {
+            try {
+                boolean syncSuccess=syncRole(map);
+            } catch (Exception e) {
+                throw new ServerException(ServerCodeMessage.serverError("stuff-exam.getChangeExamButServerRefused1:"+e.getMessage()));
+            }
+        }
+
+        try {
+             httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getChangeExam(), map, httpServletRequest);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.getChangeExamButServerRefused2:"+e.getMessage()));
+        }
+
+        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.getChangeExamButServerRefused3"));
+        } else {
+            JSONObject resultObj = JSONObject.parseObject(httpResponse.body());
+            String otsExamId = resultObj.getString("param");
+            if(StringUtils.isNotBlank(otsExamId)){
+                examConfig.setOtsExamId(otsExamId);
+                examConfig.setHasUpdate(0);
+                examConfig.setTestState(ExamStateEnum.PUBLISHED.getState());
+
+            }
+            examConfigMapper.updateById(examConfig);
+        }
+
+        return httpResponse.body();
+    }
+    public boolean syncRole(Map<String, Object> map) throws BlockException {
+        //获取角色组信息
+        SupResult<MpPage<UmsRoleVO>> resultMS = systemManagerFeign.queryRolePage(SupRequestBody.allPageData(new HashMap<>()));
+        if (Boolean.FALSE.equals(resultMS.getSuccess())) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.roleListUserFailed"));
+        }
+        String name=map.get("roleName").toString();
+
+        MpPage<UmsRoleVO> ums=resultMS.getContent();
+
+        List<UmsRoleVO> ulist=ums.getRecords();
+
+        Optional<UmsRoleVO> uvo=ulist.stream().filter(x->x.getName().equals(name)).findFirst();
+        if(uvo.isPresent()){
+            UmsRoleVO vo=ulist.stream().filter(x->x.getName().equals(name)).findFirst().get();
+            map.put("role",vo);
+            HttpResponse httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getSyncTPTGroup(), map,null);
+            return httpResponse.isOk();
+        }
+        return false;
+    }
+
+
+    public void syncDeleteOTSExam(String otsExamId,HttpServletRequest httpServletRequest) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("otsExamId", otsExamId);
+        map.put("type", "syncDeleteOTSExam");
+
+        HttpResponse httpResponse;
+        try {
+            httpResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getChangeExam(), map, httpServletRequest);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.syncDeleteOTSExam1:"+e.getMessage()));
+        }
+
+        if (httpResponse == null || httpResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.gsyncDeleteOTSExam2"));
+        }
+    }
+
 
 }

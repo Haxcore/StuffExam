@@ -31,6 +31,8 @@ spring:
 sup:
   manager:
     addr: http://system-manager-obp-dev.supcon5t.com
+    #addr: http://10.30.73.51:30361
+
     default-user:
       enabled: true
     register:
@@ -40,11 +42,15 @@ sup:
   file:
     minio:
       # 文件服务地址
-      addr: system-file-obp-dev.supcon5t.com
+      addr: http://seak8sm1.supcon5t.com:30350
+      userName: admin
+      password: Supcon1304
+      bucket: ots
   datasource:
     username: root
     password: Supcon1304
-    url: jdbc:mariadb://gateway.supcon5t.com:23306/stuff_exam?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    #    url: jdbc:mariadb://gateway.supcon5t.com:23306/stuff_exam?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    url: jdbc:mariadb://localhost:3306/stuff_exam?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     driver-class-name: org.mariadb.jdbc.Driver
     validation-query: SELECT 1
   #  websocket:
@@ -56,16 +62,22 @@ sup:
 stuff-exam-app:
   # 算法部门
   alg:
+    timeout-seconds: 1000
+    page-auth-timeout-milliseconds: 30000
     url:
       # 上传文件url
-      upload-files: http://10.16.11.25:8013/api/exam/upload_files
+      upload-files: http://supcon-exam-indu-dev.supcon5t.com/api/exam/upload_files
       # 请求算法数据url
-      get-exam-paper: http://10.16.11.25:8013/api/exam/get_exam_paper
+      get-exam-paper: http://supcon-exam-indu-dev.supcon5t.com/api/exam/get_exam_paper
       # 请求算法生成状态url
       get-task-status:
-        path: http://10.16.11.25:8013/api/exam/get_task_status
+        path: http://supcon-exam-indu-dev.supcon5t.com/api/exam/get_task_status
       # 计算主观题得分
-      get-mark-url: http://10.16.11.25:8013/api/subjective/get_mark
+      get-mark-url: http://supcon-exam-indu-dev.supcon5t.com/api/subjective/get_mark
+      # 提交错题分析
+      analyze-mistakes: http://supcon-exam-indu-dev.supcon5t.com/api/exam/analyze_mistakes
+      # 查询错题分析状态
+      get-analysis-status: http://supcon-exam-indu-dev.supcon5t.com/api/exam/get_analysis_status
   # 数字孪生部门
   DT:
     # 工程名
@@ -91,5 +103,18 @@ stuff-exam-app:
         path: http://10.30.71.202:1920/TranServer/WebQueryScoreCache
       # 查看详细步骤
       query-step-detail: http://10.30.70.96:1920/TranServer/WebQueryScoreDetail
+      # 转化为OTSWeb考试
+      change-to-OTS-exam: http://127.0.0.1:81/mainFrame/trainWeb/changeToMyExam
+      # OTS平台成员同步
+      sync-Employee-OTS: http://127.0.0.1:81/mainFrame/webserver/rest/sync/syncTPTEmployee
+      # OTS平台角色组同步
+      sync-Role-OTS: http://127.0.0.1:81/mainFrame/webserver/rest/sync/syncTPTGroup
+      #同步角色下的人员数据至ots,每隔10分钟执行一次
+      expression: "0 0/10 * * * ?"
+      # 获取OTSWeb考试成绩
+      OTS-exam-score: http://127.0.0.1:81/mainFrame/trainWeb/getOTSExamScore
+  #上传文件个数
+  file:
+    file-limit: 5
 server:
   port: 31712

@@ -46,4 +46,14 @@ public interface IMyFileService {
      * @param paths
      */
     void deleteFile(List<String> paths);
+
+    /**
+     * 上传文件
+     */
+    String uploadFile(MultipartFile file) throws Exception;
+
+    /**
+     * 上传文件
+     */
+    String uploadFile(MultipartFile[] files) throws Exception;
 }

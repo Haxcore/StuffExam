@@ -2,7 +2,12 @@ package com.supcon.stuffexam.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.dto.common.IdDTO;
-import com.supcon.stuffexam.dto.examconfig.*;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigOperateCreateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigOperateUpdateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.system.base.entity.basic.IBasicService;
 import com.supcon.systemcommon.entity.SupRequestBody;
@@ -43,7 +48,7 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @author qyf
      * @date 2024-05-11
      */
-    Long saveObj(MultipartFile[] files, ExamConfigCreateReq examConfigCreateReq, HttpServletRequest httpServletRequest);
+    Long saveObj(ExamConfigCreateReq examConfigCreateReq, HttpServletRequest httpServletRequest);
 
     /**
      * 保存操作考试
@@ -62,7 +67,7 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @author qyf
      * @date 2024-05-11
      */
-    boolean updateObj(MultipartFile[] files, ExamConfigUpdateReq examConfigUpdateReq, HttpServletRequest httpServletRequest);
+    boolean updateObj(ExamConfigUpdateReq examConfigUpdateReq, HttpServletRequest httpServletRequest);
 
     /**
      * 更新操作考试
@@ -81,7 +86,7 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @author qyf
      * @date 2024-05-11
      */
-    boolean removeObjs(List<Long> ids);
+    boolean removeObjs(List<Long> ids,HttpServletRequest httpServletRequest);
 
     /**
      * 自定义分页
@@ -108,5 +113,11 @@ public interface IExamConfigService extends IBasicService<ExamConfig> {
      * @return
      */
     List<ExamConfigRespExamDataResp> pageToDoExam(Integer type, LoginInfoUserDTO loginInfoUserDTO, LoginInfoDTO loginInfoDTO) throws Exception;
+
+    /**
+     * 转为OTSWeb考试
+     * @return
+     */
+    String changeToOTSExam(SupRequestBody<Map<String, String>> body, HttpServletRequest httpServletRequest);
 
 }

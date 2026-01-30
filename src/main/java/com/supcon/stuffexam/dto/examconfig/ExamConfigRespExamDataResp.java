@@ -41,6 +41,9 @@ public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
     @ApiModelProperty(value = "题型", example = "题型")
     private String questionTypes;
 
+    @ApiModelProperty(value = "文件来源，0-知识库，1-本地")
+    private Integer sourceType;
+
     @ApiModelProperty(value = "上传文件列表", example = "上传文件列表")
     private String fileList;
 
@@ -49,6 +52,9 @@ public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
 
     @ApiModelProperty(value = "考试限时（min）")
     private Integer timeLimit;
+
+    @ApiModelProperty(value = "考试人员")
+    private String examinee;
 
     @ApiModelProperty(value = "考试对象", example = "考试对象")
     private String testObjects;
@@ -61,6 +67,9 @@ public class ExamConfigRespExamDataResp extends BasicUserEntity<String, Long> {
 
     @ApiModelProperty(value = "算法返回结果")
     private String algTaskId;
+
+    @ApiModelProperty(value = "OTS考试id")
+    private String otsExamId;
 
     @ApiModelProperty(value = "总题数")
     private Integer totalQuestionNum;

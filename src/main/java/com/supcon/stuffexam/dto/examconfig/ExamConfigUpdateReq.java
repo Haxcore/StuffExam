@@ -44,6 +44,9 @@ public class ExamConfigUpdateReq implements Serializable {
     @Length(max = 1024, message = "{stuff-exam.questionTypes}：{}")
     private String questionTypes;
 
+    @ApiModelProperty(value = "文件来源，0-知识库，1-本地")
+    private Integer sourceType;
+
     @ApiModelProperty(value = "合格分数")
     @Range(message = "{stuff-exam.passMark}:{}", min = 0)
     private BigDecimal passMark;
@@ -52,13 +55,26 @@ public class ExamConfigUpdateReq implements Serializable {
     @Range(message = "{stuff-exam.timeLimit}:{}", min = 1, max = 999)
     private Integer timeLimit;
 
+    @ApiModelProperty(value = "考试人员")
+    private String examinee;
+
     @ApiModelProperty(value = "考试对象(最大1024字符)", example = "考试对象")
     @Length(max = 1024, message = "{stuff-exam.testObjects}：{}")
     private String testObjects;
 
+    @ApiModelProperty(value = "文件列表")
+    private String fileList;
+
     @ApiModelProperty(value = "是否需要更新上传文件")
     @NotNull(message = "{stuff-exam.needUploadFile}: {}")
     private Boolean isUpdateFiles;
+
+    @ApiModelProperty(value = "更新的题目对象")
+    private String updateQuestionObj;
+
+    @ApiModelProperty(value = "更新的题目下标")
+    @Range(min = 0, max = 99)
+    private Integer questionIndex;
 
     @AssertTrue(message = "{stuff-exam.invalidQuestionType}")
     public boolean isQuestionTypesValid() {

@@ -8,7 +8,12 @@ import com.supcon.stuffexam.common.enums.ExamStateEnum;
 import com.supcon.stuffexam.common.utils.AuthUtil;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.dto.common.IdDTO;
-import com.supcon.stuffexam.dto.examconfig.*;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigCreateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigOperateCreateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigOperateUpdateReq;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
+import com.supcon.stuffexam.dto.examconfig.ExamConfigUpdateReq;
 import com.supcon.stuffexam.entity.ExamConfig;
 import com.supcon.stuffexam.service.IExamConfigService;
 import com.supcon.system.base.entity.basic.BasicController;
@@ -26,7 +31,15 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
@@ -44,7 +57,7 @@ import java.util.Map;
  * @date 2024-05-11
  */
 @RestController
-@RequestMapping("/api/exam-config")
+@RequestMapping("/otsApi/exam-config")
 @RequiredArgsConstructor
 @Validated
 @Api(tags = "考试配置表")
@@ -55,6 +68,7 @@ public class ExamConfigController extends BasicController {
     private final IExamConfigService examConfigService;
 
     private final StuffExamYmlConfig stuffExamYmlConfig;
+
 
     /**
      * <p>Title:多功能查询分页</p>
@@ -152,8 +166,8 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 3, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-新增知识考试", operateType = OperateTypeEnum.LOG_TYPE_ADD)
     @FlowLimit
-    public SupResult<Long> add(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigCreateReq examConfigCreateReq){
-        Long id = examConfigService.saveObj(files, examConfigCreateReq, BasicController.getRequest());
+    public SupResult<Long> add(@Valid ExamConfigCreateReq examConfigCreateReq){
+        Long id = examConfigService.saveObj(examConfigCreateReq, BasicController.getRequest());
         return data(id);
     }
 
@@ -227,8 +241,8 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 4, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-修改知识型考试", operateType = OperateTypeEnum.LOG_TYPE_UPDATE)
     @FlowLimit
-    public SupResult<Boolean> update(@RequestPart(value = "files")MultipartFile[] files, @Valid ExamConfigUpdateReq examConfigUpdateReq){
-        boolean isUpdate = examConfigService.updateObj(files, examConfigUpdateReq, BasicController.getRequest());
+    public SupResult<Boolean> update( @Valid ExamConfigUpdateReq examConfigUpdateReq){
+        boolean isUpdate = examConfigService.updateObj(examConfigUpdateReq, BasicController.getRequest());
         return status(isUpdate);
     }
 
@@ -262,8 +276,23 @@ public class ExamConfigController extends BasicController {
     @ApiOperationSupport(order = 5, author = "qyf")
     @SysServiceLog(moduleName = "考试配置表-删除多条记录", operateType = OperateTypeEnum.LOG_TYPE_DEL)
     public SupResult<Boolean> batchDelete(@Valid @RequestBody SupRequestBody<IDList<Long>> body){
-        boolean isRemove = examConfigService.removeObjs(body.getData().getIds());
+        boolean isRemove = examConfigService.removeObjs(body.getData().getIds(),BasicController.getRequest());
         return status(isRemove);
+    }
+
+    /**
+     * <p>Title:转为OTSWeb考试</p>
+     * <p>Description</p>
+     * @author lijiaxin
+     * @date 2024-08-02
+     * @return
+     */
+    @PostMapping("changeToOTSExam")
+    @ApiOperation("转为OTSWeb考试")
+    @ApiOperationSupport(order = 3, author = "lijiaxin")
+    @SysServiceLog(moduleName = "考试配置表——转为OTSWeb考试", operateType = OperateTypeEnum.LOG_TYPE_LOOK)
+    public SupResult<String> changeToOTSExam(@Valid @RequestBody SupRequestBody<Map<String, String>> body) {
+        return data(examConfigService.changeToOTSExam(body, BasicController.getRequest()));
     }
 
 }

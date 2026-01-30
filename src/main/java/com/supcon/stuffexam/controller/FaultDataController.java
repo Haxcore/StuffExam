@@ -34,7 +34,7 @@ import java.util.List;
  * @date 2024-05-15
  */
 @RestController
-@RequestMapping("/api/fault-data")
+@RequestMapping("/otsApi/fault-data")
 @RequiredArgsConstructor
 @Validated
 @Api(tags = "故障表")

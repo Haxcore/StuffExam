@@ -14,5 +14,9 @@ public class AlgGetTaskStatusResponseDTO {
 
     private List<String> msg;
 
-    private List<List<QuestionDTO>> data;
+    private List<List<String>> data;
+
+    private String bucket;
+
+    private String object;
 }

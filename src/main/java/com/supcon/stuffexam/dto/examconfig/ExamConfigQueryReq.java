@@ -34,6 +34,9 @@ public class ExamConfigQueryReq implements Serializable {
     @ApiModelProperty(value = "题型(最大1024字符)", example = "题型")
     private String questionTypes;
 
+    @ApiModelProperty(value = "文件来源，0-知识库，1-本地")
+    private Integer sourceType;
+
     @ApiModelProperty(value = "上传文件列表(最大2048字符)", example = "上传文件列表")
     private String fileList;
 
@@ -42,6 +45,9 @@ public class ExamConfigQueryReq implements Serializable {
 
     @ApiModelProperty(value = "考试限时（min）")
     private Integer timeLimit;
+
+    @ApiModelProperty(value = "考试人员")
+    private String examinee;
 
     @ApiModelProperty(value = "考试对象(最大1024字符)", example = "考试对象")
     private String testObjects;
@@ -54,5 +60,8 @@ public class ExamConfigQueryReq implements Serializable {
 
     @ApiModelProperty(value = "算法返回结果")
     private String algTaskId;
+
+    @ApiModelProperty(value = "OTS考试id")
+    private String otsExamId;
 
 }

@@ -31,7 +31,7 @@ import java.util.Map;
  * @date 2024-05-15
  */
 @RestController
-@RequestMapping("/api/fault-exam-data")
+@RequestMapping("/otsApi/fault-exam-data")
 @RequiredArgsConstructor
 @Validated
 @Api(tags = "故障用户测验数据表")

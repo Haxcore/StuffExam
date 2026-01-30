@@ -8,6 +8,7 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.supcon.stuffexam.common.utils.StuffExamCommonUtil;
 import com.supcon.stuffexam.common.utils.StuffExamRequestUtil;
+import com.supcon.stuffexam.config.MinioConfig;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.dto.alg.AlgGetExamPaperResponseDTO;
 import com.supcon.stuffexam.dto.examconfig.QuestionTypeParseDTO;
@@ -41,6 +42,8 @@ public class AlgServiceImpl implements IAlgService {
 
     private final StuffExamYmlConfig stuffExamYmlConfig;
 
+    private final MinioConfig minioConfig;
+
     @Override
     public void fileUpload(List<File> files, List<String> filenames, HttpServletRequest httpServletRequest) {
         final HttpResponse httpResponse;
@@ -73,7 +76,8 @@ public class AlgServiceImpl implements IAlgService {
         reqBody.put("true_false_num", questionTypeParseDTO.getTrueFalseNum());
         reqBody.put("blank_filling_num", questionTypeParseDTO.getBlankFillingNum());
         reqBody.put("subjective_num", questionTypeParseDTO.getSubjectiveNum());
-        reqBody.put("file_list", filePaths.toArray(new Object[0]));
+        reqBody.put("bucket", examConfig.getSourceType() == 1 ? minioConfig.getBucket() : "recommend");
+        reqBody.put("object", filePaths);    // 具体转化成Object类型的数组
 
         final HttpResponse response;
         try {
@@ -86,8 +90,7 @@ public class AlgServiceImpl implements IAlgService {
         }
         final AlgGetExamPaperResponseDTO algGetExamPaperResponseDTO;
         try {
-            algGetExamPaperResponseDTO = JSONUtil.toBean(response.body(), new TypeReference<AlgGetExamPaperResponseDTO>() {
-            }, false);
+            algGetExamPaperResponseDTO = JSONUtil.toBean(response.body(), new TypeReference<AlgGetExamPaperResponseDTO>() {}, false);
         } catch (Exception e) {
             log.error("解析算法生成题目信号接口返回数据失败，", e);
             throw new ServerException(ServerCodeMessage.serverError("stuff-exam.algGenerateQuestionExtractFailed"));

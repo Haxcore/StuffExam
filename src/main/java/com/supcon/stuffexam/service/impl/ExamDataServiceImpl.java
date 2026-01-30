@@ -6,6 +6,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.http.HttpResponse;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.common.enums.ExamTypeEnum;
@@ -42,6 +43,7 @@ import com.supcon.systemcommon.exception.ServerException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
 import com.supcon.systemcommon.exception.code.ServerCodeMessage;
 import com.supcon.systemmanagerapi.dto.LoginInfoUserDTO;
+import com.supcon.systemmanagerapi.utils.LoginInfoUtil;
 import com.supcon.validatecomponentchecker.common.utils.CommonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -84,6 +86,10 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
 
     // 记录用户开始考试时间
     private static final Map<String, Map<Long, LocalDateTime>> USER_EXAM_CONFIG_ID_TIME_MAP = new ConcurrentHashMap<>();
+
+    private static final int MAX_ATTEMPTS = 60;    // 最大尝试次数
+
+    private static final int WAIT_TIME = 1;    // 请求时间间隔
 
     @Lazy
     @Autowired
@@ -446,5 +452,69 @@ public class ExamDataServiceImpl extends BasicServiceImpl<ExamDataMapper, ExamDa
         examConfigResp.setTotalQuestionNum(QuestionTypeParseDTO.totalQuestionNum(examConfig));
         examConfigResp.setTotalScore(QuestionTypeParseDTO.totalScore(examConfig));
         return ExamConfigRespExamDataResp.toExamConfigExamDataResp(examConfigResp, byId);
+    }
+
+    @Override
+    public JSONArray analyzeMistakes(JSONObject jsonObject, HttpServletRequest httpServletRequest) {
+        final Map<String, Object> analyzeMap = new HashMap<>();
+        analyzeMap.put("task_id", jsonObject.getString("id"));
+        analyzeMap.put("mistakes", jsonObject.getJSONArray("mistakes"));
+        final HttpResponse analyzeResponse;
+        try {
+            analyzeResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getAnalyzeMistakes(), analyzeMap, httpServletRequest);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.sendAnalyzeMistakesButServerRefused"));
+        }
+        if (analyzeResponse == null || analyzeResponse.getStatus() != StuffExamCommonUtil.ALG_SUCCESS) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.sendAnalyzeMistakesButServerRefused"));
+        }
+        // 任务ID，用于查询分析结果
+        String taskId = JSONObject.parseObject(analyzeResponse.body()).getString("task_id");
+        JSONArray taskIds = new JSONArray();
+        taskIds.add(taskId);
+
+//        final Map<String, Object> statusMap = new HashMap<>();
+//        statusMap.put("task_ids", taskIds);
+//        HttpResponse statusResponse;
+//        try {
+//            statusResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetAnalysisStatus(), statusMap, httpServletRequest);
+//        } catch (Exception e) {
+//            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.getAnalysisStatusButServerRefused"));
+//        }
+//        // 状态可能还在生成中，需要持续请求
+//        int count = 0;
+//        while (true) {
+//            try {
+//                TimeUnit.SECONDS.sleep(WAIT_TIME);
+//            } catch (InterruptedException e) {
+////					Thread.currentThread().interrupt();    // 恢复中断状态
+//                log.error(e.getMessage());
+//                break;
+//            }
+//            statusResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetAnalysisStatus(), statusMap, httpServletRequest);
+//            if (count >= MAX_ATTEMPTS || statusResponse.getStatus() == AlgResultStateEnum.SUCCESS.getState()) {
+//                break;
+//            }
+//            count++;
+//        }
+
+        return taskIds;
+    }
+
+    @Override
+    public String getAnalysisStatus(List<String> taskIds, HttpServletRequest httpServletRequest) {
+        final Map<String, Object> statusMap = new HashMap<>();
+        statusMap.put("task_ids", taskIds);
+        HttpResponse statusResponse;
+        try {
+            statusResponse = StuffExamRequestUtil.json(stuffExamYmlConfig.getGetAnalysisStatus(), statusMap, httpServletRequest);
+        } catch (Exception e) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.getAnalysisStatusButServerRefused"));
+        }
+        if (statusResponse == null) {
+            throw new ServerException(ServerCodeMessage.serverError("stuff-exam.getAnalysisStatusButServerRefused"));
+        }
+
+        return statusResponse.body();
     }
 }

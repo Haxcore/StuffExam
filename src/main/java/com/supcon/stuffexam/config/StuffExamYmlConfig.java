@@ -38,7 +38,7 @@ public class StuffExamYmlConfig {
     @Value(value = "${stuff-exam-app.alg.page-auth-timeout-milliseconds:30000}")
     private Integer algPageAuthTimeoutMilliseconds;
 
-    @Value(value = "${stuff-exam-app.alg.timeout-seconds:600}")
+    @Value(value = "${stuff-exam-app.alg.timeout-seconds:1000}")
     private Integer algTimeoutSeconds;
 
     @Value(value = "${stuff-exam-app.auth.enable:false}")
@@ -118,4 +118,21 @@ public class StuffExamYmlConfig {
 
     @Value(value = "${stuff-exam-app.alg.ws.enable-retry:true}")
     private Boolean enableRetryWS;
+
+    @Value(value = "${stuff-exam-app.DT.url.change-to-OTS-exam}")
+    private String changeExam;
+
+    @Value(value = "${stuff-exam-app.DT.url.sync-Employee-OTS}")
+    private String syncOTSUser;
+    @Value(value = "${stuff-exam-app.DT.url.sync-Role-OTS}")
+    private String syncTPTGroup;
+
+    @Value(value = "${stuff-exam-app.alg.url.analyze-mistakes}")
+    private String analyzeMistakes;
+
+    @Value(value = "${stuff-exam-app.alg.url.get-analysis-status}")
+    private String getAnalysisStatus;
+
+    @Value(value = "${stuff-exam-app.DT.url.OTS-exam-score}")
+    private String OTSExamScore;
 }

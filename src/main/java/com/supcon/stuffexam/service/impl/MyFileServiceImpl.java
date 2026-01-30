@@ -3,14 +3,21 @@ package com.supcon.stuffexam.service.impl;
 import cn.hutool.core.text.CharSequenceUtil;
 import com.supcon.framework.file.enums.FileStorageEnum;
 import com.supcon.framework.file.service.FileService;
+import com.supcon.stuffexam.config.MinioConfig;
 import com.supcon.stuffexam.config.StuffExamYmlConfig;
 import com.supcon.stuffexam.dto.file.FileDTO;
 import com.supcon.stuffexam.service.IMyFileService;
 import com.supcon.systemcommon.exception.ClientException;
 import com.supcon.systemcommon.exception.code.ClientCodeMessage;
 import com.supcon.validatecomponentchecker.common.utils.StringUtil;
+import io.minio.BucketExistsArgs;
+import io.minio.MakeBucketArgs;
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -36,6 +43,11 @@ public class MyFileServiceImpl implements IMyFileService {
     private final StuffExamYmlConfig stuffExamYmlConfig;
 
     private final FileService fileService;
+
+    private final MinioConfig minioConfig;
+
+    @Autowired
+    private MinioClient minioClient;
 
     @Override
     public void isFileValid(MultipartFile[] files) {
@@ -100,5 +112,43 @@ public class MyFileServiceImpl implements IMyFileService {
                 log.error("删除文件失败，", e);
             }
         });
+    }
+
+    @Override
+    public String uploadFile(MultipartFile file) throws Exception {
+        try {
+            if (!minioClient.bucketExists(
+                BucketExistsArgs.builder().bucket(minioConfig.getBucket()).build()
+            )) {
+                // Bucket不存在自动创建
+                minioClient.makeBucket(
+                    MakeBucketArgs.builder().bucket(minioConfig.getBucket()).build()
+                );
+            }
+            minioClient.putObject(
+                PutObjectArgs.builder()
+                    .bucket(minioConfig.getBucket())
+                    .object("/exam_paper/" + file.getOriginalFilename())
+                    .stream(file.getInputStream(), file.getSize(), -1)
+                    .contentType(file.getContentType())
+                    .build()
+            );
+
+            return minioConfig.getEndpoint() + "/" + minioConfig.getBucket() + "/exam_paper/" +
+                file.getOriginalFilename();
+        } catch (Exception e) {
+            log.error("上传文件失败", e);
+            throw e;
+        }
+    }
+
+    @Override
+    public String uploadFile(MultipartFile[] files) throws Exception {
+        List<String> fileDTOList = new ArrayList<>();
+        for (MultipartFile file : files) {
+            fileDTOList.add(uploadFile(file));
+        }
+
+        return CharSequenceUtil.join(StringUtil.SEMICOLON, fileDTOList);
     }
 }

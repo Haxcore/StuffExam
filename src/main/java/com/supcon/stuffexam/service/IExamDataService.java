@@ -1,5 +1,7 @@
 package com.supcon.stuffexam.service;
 
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
 import com.supcon.stuffexam.dto.examdata.ExamDataCreateReq;
@@ -112,4 +114,14 @@ public interface IExamDataService extends IBasicService<ExamData> {
      * @param loginInfoUserDTO
      */
     ExamConfigRespExamDataResp pageExamAnswer(Long id, LoginInfoUserDTO loginInfoUserDTO);
+
+    /**
+     * 考试错题分析
+     */
+    JSONArray analyzeMistakes(JSONObject jsonObject, HttpServletRequest httpServletRequest);
+
+    /**
+     * 错题分析状态
+     */
+    String getAnalysisStatus(List<String> taskIds, HttpServletRequest httpServletRequest);
 }

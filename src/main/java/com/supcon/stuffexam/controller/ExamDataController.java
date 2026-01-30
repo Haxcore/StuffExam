@@ -1,5 +1,7 @@
 package com.supcon.stuffexam.controller;
 
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import com.supcon.stuffexam.dto.examconfig.ExamConfigRespExamDataResp;
@@ -20,7 +22,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,7 +37,7 @@ import java.util.Map;
  * @date 2024-05-12
  */
 @RestController
-@RequestMapping("/api/exam-data")
+@RequestMapping("/otsApi/exam-data")
 @RequiredArgsConstructor
 @Validated
 @Api(tags = "考试数据表")
@@ -170,4 +174,32 @@ public class ExamDataController extends BasicController {
 //        boolean isRemove = examDataService.removeObjs(body.getData().getIds());
 //        return status(isRemove);
 //    }
+
+    /**
+     * <p>Title:考试错题分析</p>
+     * <p>Description:</p>
+     *
+     * @author lijiaxin
+     * @date 2026/01/22
+     */
+    @PostMapping("analyzeMistakes")
+    @ApiOperation("考试错题分析")
+    @ApiOperationSupport(order = 3, author = "lijiaxin")
+    public SupResult<JSONArray> analyzeMistakes(@RequestBody JSONObject jsonObject, HttpServletRequest httpServletRequest) {
+        return data(examDataService.analyzeMistakes(jsonObject, httpServletRequest));
+    }
+
+    /**
+     * <p>Title:错题分析状态</p>
+     * <p>Description:</p>
+     *
+     * @author lijiaxin
+     * @date 2026/01/23
+     */
+    @PostMapping("getAnalysisStatus")
+    @ApiOperation("错题分析状态")
+    @ApiOperationSupport(order = 3, author = "lijiaxin")
+    public SupResult<String> getAnalysisStatus(@RequestBody List<String> taskIds, HttpServletRequest httpServletRequest) {
+        return data(examDataService.getAnalysisStatus(taskIds, httpServletRequest));
+    }
 }
